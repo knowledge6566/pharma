@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <title>Pharmacy | MediWeb</title>
+  <meta name="description" content="Explore the healthcare and medicine catalogue of your local pharmacy. Contact the pharmacy for product enquiries.">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="pharmacy.css?v=20261228-3">
+  <script defer src="pharmacy.js?v=20261228-4"></script>
+</head>
+
+<body>
+
+<header class="header">
+  <div class="container header-inner">
+    <a href="#home" class="brand">
+      <img data-pharmacy-logo alt="Pharmacy logo" hidden>
+      <span class="brand-icon" data-brand-icon>+</span>
+      <span data-pharmacy-name>MediWeb Pharmacy</span>
+    </a>
+
+    <nav>
+      <a href="#home">Home</a>
+      <a href="#products">Medicines</a>
+      <a href="#about">About</a>
+      <a href="#pharmacy-details">Pharmacy Details</a>
+      <a href="#contact">Contact</a>
+    </nav>
+
+    <a href="#products" class="header-button">Explore Products</a>
+  </div>
+</header>
+
+<main>
+
+  <!-- HERO -->
+  <section class="hero" id="home">
+    <div class="container hero-grid">
+      <div class="hero-content">
+        <span class="eyebrow">YOUR HEALTH, OUR PRIORITY</span>
+
+        <h1>
+          Healthcare you can trust.
+          <span>Every single day.</span>
+        </h1>
+
+        <p data-description>
+          Your trusted neighbourhood pharmacy for everyday healthcare and wellness needs.
+        </p>
+
+        <div class="hero-buttons">
+          <a href="#products" class="primary-button">Explore Catalogue</a>
+          <a href="#contact" class="secondary-button">Contact Pharmacy</a>
+        </div>
+
+        <div class="hero-points">
+          <span>✓ Trusted service</span>
+          <span>✓ Healthcare products</span>
+          <span>✓ Customer support</span>
+        </div>
+      </div>
+
+      <div class="hero-visual">
+        <div class="visual-card">
+          <div class="visual-symbol">✚</div>
+          <span>YOUR HEALTH MATTERS</span>
+          <h2>Care starts here.</h2>
+          <p>Everyday healthcare, closer to you.</p>
+        </div>
+
+        <div class="floating-note">
+          <span>+</span>
+          Your neighbourhood pharmacy
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BENEFITS -->
+  <section class="benefits">
+    <div class="container benefits-grid">
+      <div class="benefit">
+        <span>✚</span>
+        <div>
+          <h3>Healthcare Products</h3>
+          <p>Browse our available catalogue.</p>
+        </div>
+      </div>
+
+      <div class="benefit">
+        <span>♡</span>
+        <div>
+          <h3>Customer Care</h3>
+          <p>We're here to help you.</p>
+        </div>
+      </div>
+
+      <div class="benefit">
+        <span>⌖</span>
+        <div>
+          <h3>Local Pharmacy</h3>
+          <p>Find our store and contact us.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRODUCTS -->
+  <section class="products-section" id="products">
+    <div class="container">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">OUR CATALOGUE</span>
+          <h2>Explore our products</h2>
+          <p>Browse healthcare and pharmacy products.</p>
+        </div>
+
+        <span class="product-count" data-product-count>
+          Loading products...
+        </span>
+      </div>
+
+      <div class="catalogue-toolbar">
+        <input
+          type="search"
+          id="productSearch"
+          placeholder="Search medicines and products..."
+          aria-label="Search products"
+        >
+
+        <select id="categoryFilter" aria-label="Filter by category">
+          <option value="">All categories</option>
+        </select>
+      </div>
+
+      <div class="product-grid" id="productGrid">
+        <div class="loading-message">Loading pharmacy products...</div>
+      </div>
+
+      <div class="empty-message" id="emptyMessage" hidden>
+        No matching products found.
+      </div>
+
+      <p class="catalogue-disclaimer">
+        Product information is provided for catalogue and enquiry purposes only.
+        Contact the pharmacy to confirm availability and applicable details.
+        Prescription medicines are subject to valid prescription and applicable laws.
+        No online sale or payment facility is provided through this website.
+      </p>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section class="about-section" id="about">
+    <div class="container about-grid">
+      <div class="about-icon">
+        <div>✚</div>
+      </div>
+
+      <div>
+        <span class="eyebrow">ABOUT OUR PHARMACY</span>
+        <h2>Your neighbourhood healthcare partner.</h2>
+
+        <p data-about-description>
+          We are committed to helping our community access everyday healthcare products and pharmacy services.
+        </p>
+
+        <p class="muted">
+          Contact our pharmacy for product availability and enquiries.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- PHARMACY DETAILS -->
+  <section class="contact-section" id="pharmacy-details">
+    <div class="container">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">PHARMACY INFORMATION</span>
+          <h2>Pharmacy and pharmacist details</h2>
+          <p>Important information about our pharmacy.</p>
+        </div>
+      </div>
+
+      <div class="contact-grid">
+        <div class="contact-card" data-license-section hidden>
+          <span class="contact-icon">▣</span>
+          <h3>Drug Licence</h3>
+          <p data-drug-license></p>
+          <p data-license-type></p>
+          <p data-license-holder></p>
+        </div>
+
+        <div class="contact-card" data-pharmacist-section hidden>
+          <img
+            data-pharmacist-photo
+            alt="Registered pharmacist"
+            hidden
+            loading="lazy"
+          >
+          <span class="contact-icon">♙</span>
+          <h3>Registered Pharmacist</h3>
+          <p data-pharmacist-name></p>
+          <p data-pharmacist-registration></p>
+        </div>
+
+        <div class="contact-card" data-gstin-section hidden>
+          <span class="contact-icon">▤</span>
+          <h3>GST Information</h3>
+          <p data-gstin></p>
+        </div>
+
+        <div class="contact-card" data-hours-section hidden>
+          <span class="contact-icon">◷</span>
+          <h3>Opening Hours</h3>
+          <p data-opening-hours></p>
+        </div>
+
+        <div class="contact-card" data-map-section hidden>
+          <span class="contact-icon">⌖</span>
+          <h3>Find Our Pharmacy</h3>
+          <a data-map-link href="#" target="_blank" rel="noopener noreferrer">
+            View location on Google Maps
+          </a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CONTACT -->
+  <section class="contact-section" id="contact">
+    <div class="container">
+      <div class="section-heading">
+        <div>
+          <span class="eyebrow">GET IN TOUCH</span>
+          <h2>Contact our pharmacy</h2>
+          <p>Have a question? Get in touch with us.</p>
+        </div>
+      </div>
+
+      <div class="contact-grid">
+        <div class="contact-card">
+          <span class="contact-icon">⌖</span>
+          <h3>Our Address</h3>
+          <p data-address>Address loading...</p>
+        </div>
+
+        <div class="contact-card">
+          <span class="contact-icon">☎</span>
+          <h3>Phone Number</h3>
+          <p data-phone>Phone loading...</p>
+        </div>
+
+        <div class="contact-card">
+          <span class="contact-icon">✉</span>
+          <h3>Enquiries</h3>
+          <p>Contact us for product availability.</p>
+        </div>
+      </div>
+
+      <a
+        href="#"
+        class="primary-button whatsapp-button"
+        data-whatsapp
+        target="_blank"
+        rel="noopener noreferrer"
+        hidden
+      >
+        Chat on WhatsApp
+      </a>
+    </div>
+  </section>
+
+</main>
+
+<footer class="footer">
+  <div class="container footer-inner">
+    <a href="#home" class="brand">
+      <span class="brand-icon">+</span>
+      <span data-footer-name>MediWeb Pharmacy</span>
+    </a>
+
+    <p>
+      © <span id="currentYear"></span>
+      <span data-footer-name>MediWeb Pharmacy</span>.
+      All rights reserved.
+    </p>
+
+    <span>Powered by MediWeb</span>
+  </div>
+</footer>
+
+
+  <div class="product-modal" id="productModal" aria-hidden="true">
+    <div class="product-modal-backdrop" data-modal-close></div>
+    <section class="product-modal-content" role="dialog" aria-modal="true" aria-labelledby="modalProductName">
+      <button class="product-modal-close" type="button" data-modal-close aria-label="Close">&times;</button>
+      <div id="modalProductContent"></div>
+    </section>
+  </div>
+</body>
+</html>
