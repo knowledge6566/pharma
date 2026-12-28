@@ -1,40 +1,982 @@
 document.addEventListener("DOMContentLoaded", async () => {
-  const nameEl = document.querySelector("[data-user-name]");
-  const profileForm = document.querySelector("[data-pharmacy-form]");
-  const productForm = document.querySelector("[data-product-form]");
-  const productList = document.querySelector("[data-product-list]");
+  const $ = (selector) => document.querySelector(selector);
+
+  const profileForm = $("[data-pharmacy-form]");
+  const productForm = $("[data-product-form]");
+  const productList = $("[data-product-list]");
+  const planField = $("[data-plan-field]");
+  const planSelect = $("[data-plan-select]");
+  const productSearch = $("[data-product-search]");
+
+  const token = localStorage.getItem("mediweb_token");
   const user = JSON.parse(localStorage.getItem("mediweb_user") || "null");
-  if (nameEl) nameEl.textContent = user?.name || "Pharmacy owner";
-  const logout = document.querySelector("[data-logout]");
-  if (logout) logout.addEventListener("click", () => { localStorage.removeItem("mediweb_token"); localStorage.removeItem("mediweb_user"); location.href = "./login.html"; });
-  const loadProducts = async () => {
-    if (!productList) return;
-    try {
-      const { products } = await api.get("/products");
-      productList.innerHTML = products.length ? products.map(p => `<div class="product-row"><span><strong>${escapeHtml(p.name)}</strong><br><small>${escapeHtml(p.category || "Uncategorised")} · ₹${Number(p.price).toFixed(2)}</small></span><button class="button button-outline" data-delete="${p._id}">Delete</button></div>`).join("") : '<p class="muted">No products yet. Add your first product above.</p>';
-      productList.querySelectorAll("[data-delete]").forEach(btn => btn.addEventListener("click", async () => { if (confirm("Delete this product?")) { await api.delete(`/products/${btn.dataset.delete}`); loadProducts(); } }));
-    } catch (e) { productList.textContent = e.message; }
+
+  if (!token) {
+    location.href = "./login.html";
+    return;
+  }
+
+  const userName = user?.name || "Pharmacy owner";
+
+  // Populate owner account details immediately
+  const accountOwner = document.querySelector("[data-account-owner]");
+  const accountEmail = document.querySelector("[data-account-email]");
+  const accountRole = document.querySelector("[data-account-role]");
+
+  if (accountOwner) accountOwner.textContent = user?.name || "Not provided";
+  if (accountEmail) accountEmail.textContent = user?.email || "Not provided";
+  if (accountRole) accountRole.textContent = user?.role || "owner";
+
+  document.querySelectorAll("[data-user-name]").forEach(el => {
+    el.textContent = userName;
+  });
+
+  const welcomeName = $("[data-welcome-name]");
+  if (welcomeName) welcomeName.textContent = ` ${userName}`;
+
+  // LOGOUT
+  const logout = $("[data-logout]");
+
+  logout?.addEventListener("click", event => {
+    event.preventDefault();
+    localStorage.removeItem("mediweb_token");
+    localStorage.removeItem("mediweb_user");
+    location.href = "./login.html";
+  });
+
+  // NAVIGATION
+  document.querySelectorAll("[data-nav], [data-jump]").forEach(link => {
+    link.addEventListener("click", event => {
+      const target = link.dataset.nav || link.dataset.jump;
+      if (!target) return;
+
+      event.preventDefault();
+
+      document.getElementById(target)?.scrollIntoView({
+        behavior: "smooth",
+        block: "start"
+      });
+
+      document.querySelectorAll("[data-nav]").forEach(item => {
+        item.classList.toggle("active", item.dataset.nav === target);
+      });
+
+      history.replaceState(null, "", `#${target}`);
+    });
+  });
+
+  let isNewPharmacy = false;
+  let currentProducts = [];
+  let editingProductId = null;
+
+  // HELPERS
+  const setMessage = (form, message, type = "") => {
+    const el = form?.querySelector(".form-message");
+    if (!el) return;
+
+    el.textContent = message;
+    el.className = `form-message ${type}`;
   };
-  if (profileForm) {
+
+  const setValue = (form, name, value) => {
+    const field = form?.elements[name];
+    if (field) field.value = value ?? "";
+  };
+
+  const getProductId = product => product.id || product._id;
+
+  // PUBLIC WEBSITE LINK
+  const updatePublicLink = slug => {
+    const link = $("[data-public-link]");
+    if (!link || !slug) return;
+
+    link.href = `../pharmacy/?slug=${encodeURIComponent(slug)}`;
+    link.hidden = false;
+  };
+
+  // LOAD SUBSCRIPTION PLANS
+  const loadPlans = async () => {
+    try {
+      const { plans } = await api.get("/plans");
+
+      if (!plans?.length) {
+        throw new Error("No subscription plans are currently available.");
+      }
+
+      planSelect.innerHTML = `
+        <option value="">Select a plan</option>
+        ${plans.map(plan => `
+          <option value="${escapeHtml(plan.id)}">
+            ${escapeHtml(plan.name)} - ₹${Number(plan.monthly_price)}/month
+          </option>
+        `).join("")}
+      `;
+    } catch (error) {
+      planSelect.innerHTML = '<option value="">Unable to load plans</option>';
+      throw error;
+    }
+  };
+
+  // ACCOUNT DETAILS
+  const setAccountValue = (selector, value, fallback = "Not provided") => {
+    const element = $(selector);
+    if (element) element.textContent = value || fallback;
+  };
+
+  const formatAccountDate = value => {
+    if (!value) return "Not available";
+
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return value;
+
+    return date.toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric"
+    });
+  };
+
+  const loadAccountOwner = () => {
+    setAccountValue("[data-account-owner]", user?.name);
+    setAccountValue("[data-account-email]", user?.email);
+    setAccountValue("[data-account-role]", user?.role || "owner");
+  };
+
+  const loadAccountPharmacy = pharmacy => {
+    setAccountValue("[data-account-pharmacy]", pharmacy.name);
+    setAccountValue("[data-account-slug]", pharmacy.slug);
+    setAccountValue("[data-account-phone]", pharmacy.phone);
+    setAccountValue("[data-account-address]", pharmacy.address);
+    setAccountValue("[data-account-gstin]", pharmacy.gstin);
+    setAccountValue("[data-account-license]", pharmacy.drug_license_number);
+    setAccountValue("[data-account-license-type]", pharmacy.drug_license_type);
+    setAccountValue("[data-account-license-holder]", pharmacy.license_holder_name);
+    setAccountValue("[data-account-pharmacist]", pharmacy.pharmacist_name);
+    setAccountValue(
+      "[data-account-pharmacist-registration]",
+      pharmacy.pharmacist_registration_number
+    );
+
+    setAccountValue(
+      "[data-account-plan]",
+      pharmacy.subscription_plan_name,
+      "No plan assigned"
+    );
+
+    const price = pharmacy.subscription_monthly_price;
+    setAccountValue(
+      "[data-account-price]",
+      price !== null && price !== undefined
+        ? `₹${Number(price).toLocaleString("en-IN")}/month`
+        : "",
+      "Not available"
+    );
+
+    setAccountValue(
+      "[data-account-subscription-status]",
+      pharmacy.subscription_status,
+      "Not available"
+    );
+
+    setAccountValue(
+      "[data-account-start-date]",
+      formatAccountDate(pharmacy.subscription_starts_at),
+      "Not available"
+    );
+
+    setAccountValue(
+      "[data-account-end-date]",
+      formatAccountDate(pharmacy.subscription_ends_at),
+      "Not available"
+    );
+  };
+
+  // LOAD PHARMACY PROFILE
+  const loadProfile = async () => {
+    const message = profileForm?.querySelector(".form-message");
+
+    loadAccountOwner();
+
+    if (!profileForm) return;
+
+    planSelect.disabled = true;
+    planSelect.required = false;
+
     try {
       const { pharmacy } = await api.get("/pharmacy/me");
-      if (pharmacy) ["name","slug","phone","address","description"].forEach(k => { if (profileForm.elements[k]) profileForm.elements[k].value = pharmacy[k] || ""; });
-    } catch (e) { /* New account may not have a pharmacy profile yet. */ }
-    profileForm.addEventListener("submit", async e => {
-      e.preventDefault();
-      const data = Object.fromEntries(new FormData(profileForm).entries());
-      const msg = profileForm.querySelector(".form-message");
-      try { await api.put("/pharmacy/me", data); msg.textContent = "Pharmacy profile saved."; msg.className = "form-message success"; }
-      catch (err) { msg.textContent = err.message; msg.className = "form-message error"; }
-    });
-  }
-  if (productForm) productForm.addEventListener("submit", async e => {
-    e.preventDefault();
-    const data = Object.fromEntries(new FormData(productForm).entries());
-    const msg = productForm.querySelector(".form-message");
-    try { await api.post("/products", data); productForm.reset(); msg.textContent = "Product added."; msg.className = "form-message success"; loadProducts(); }
-    catch (err) { msg.textContent = err.message; msg.className = "form-message error"; }
+
+      if (pharmacy) {
+        const fields = [
+          "name",
+          "slug",
+          "phone",
+          "whatsapp",
+          "address",
+          "description",
+          "logo_url",
+          "gstin",
+          "drug_license_number",
+          "drug_license_type",
+          "license_holder_name",
+          "pharmacist_name",
+          "pharmacist_registration_number",
+          "pharmacist_photo_url",
+          "google_maps_url",
+          "opening_hours"
+        ];
+
+        fields.forEach(key => setValue(profileForm, key, pharmacy[key]));
+
+        loadAccountPharmacy(pharmacy);
+
+        isNewPharmacy = false;
+
+        if (planField) planField.hidden = true;
+
+        const status = $("[data-store-status]");
+        if (status) status.textContent = "Profile active";
+
+        updatePublicLink(pharmacy.slug);
+      }
+    } catch (error) {
+      if (error.message === "Pharmacy profile not found.") {
+        isNewPharmacy = true;
+
+        if (planField) planField.hidden = false;
+
+        planSelect.disabled = false;
+        planSelect.required = true;
+
+        const status = $("[data-store-status]");
+        if (status) status.textContent = "Setup required";
+
+        try {
+          await loadPlans();
+        } catch (planError) {
+          if (message) {
+            message.textContent = planError.message;
+            message.className = "form-message error";
+          }
+        }
+      } else {
+        if (message) {
+          message.textContent = error.message;
+          message.className = "form-message error";
+        }
+      }
+    }
+  };
+
+  // SAVE PHARMACY PROFILE
+  profileForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const data = Object.fromEntries(
+      new FormData(profileForm).entries()
+    );
+
+    if (isNewPharmacy && !data.plan_id) {
+      setMessage(profileForm, "Please select a subscription plan.", "error");
+      return;
+    }
+
+    try {
+      let result;
+
+      if (isNewPharmacy) {
+        result = await api.post("/pharmacy", data);
+
+        isNewPharmacy = false;
+
+        if (planField) planField.hidden = true;
+
+        planSelect.disabled = true;
+        planSelect.required = false;
+
+        setMessage(
+          profileForm,
+          `${result.message} Plan: ${result.subscription?.plan_name || ""} (₹${result.subscription?.monthly_price || ""}/month).`,
+          "success"
+        );
+      } else {
+        result = await api.put("/pharmacy/me", data);
+        setMessage(
+          profileForm,
+          result.message || "Pharmacy profile saved successfully.",
+          "success"
+        );
+      }
+
+      updatePublicLink(data.slug);
+
+      const status = $("[data-store-status]");
+      if (status) status.textContent = "Profile active";
+
+    } catch (error) {
+      setMessage(profileForm, error.message, "error");
+    }
   });
-  loadProducts();
+
+  // RENDER PRODUCTS
+  const renderProducts = () => {
+    if (!productList) return;
+
+    const query = (productSearch?.value || "").trim().toLowerCase();
+
+    const filtered = currentProducts.filter(product => {
+      const text = [
+        product.name,
+        product.category,
+        product.brand,
+        product.generic_name
+      ].join(" ").toLowerCase();
+
+      return text.includes(query);
+    });
+
+    const count = $("[data-product-count]");
+    if (count) count.textContent = currentProducts.length;
+
+    const overviewCount = $("[data-total-products]");
+    if (overviewCount) overviewCount.textContent = currentProducts.length;
+
+    if (!filtered.length) {
+      productList.innerHTML = `
+        <p class="muted">
+          ${currentProducts.length
+            ? "No matching products found."
+            : "No products yet. Add your first product above."}
+        </p>
+      `;
+      return;
+    }
+
+    productList.innerHTML = filtered.map(product => {
+      const id = getProductId(product);
+      const image = product.image_url
+        ? `<img class="product-thumb" src="${escapeHtml(product.image_url)}" alt="" onerror="this.style.display='none'">`
+        : `<div class="product-thumb"></div>`;
+
+      return `
+        <div class="product-row">
+          <div class="product-row-info">
+            ${image}
+            <div>
+              <strong>${escapeHtml(product.name)}</strong>
+              <small>
+                ${escapeHtml(product.category || "Uncategorised")}
+                ${product.brand ? ` · ${escapeHtml(product.brand)}` : ""}
+                · ₹${Number(product.price || 0).toFixed(2)}
+                ${product.mrp ? ` · MRP ₹${Number(product.mrp).toFixed(2)}` : ""}
+                · ${product.is_available ? "Available" : "Unavailable"}
+              </small>
+            </div>
+          </div>
+
+          <div class="product-row-actions">
+            <button class="button button-outline" type="button" data-edit="${escapeHtml(id)}">
+              Edit
+            </button>
+            <button class="button button-outline" type="button" data-delete="${escapeHtml(id)}">
+              Delete
+            </button>
+          </div>
+        </div>
+      `;
+    }).join("");
+
+    productList.querySelectorAll("[data-edit]").forEach(button => {
+      button.addEventListener("click", () => {
+        editProduct(button.dataset.edit);
+      });
+    });
+
+    productList.querySelectorAll("[data-delete]").forEach(button => {
+      button.addEventListener("click", async () => {
+        const id = button.dataset.delete;
+
+        if (!confirm("Are you sure you want to delete this product?")) return;
+
+        try {
+          await api.delete(`/products/${encodeURIComponent(id)}`);
+          await loadProducts();
+        } catch (error) {
+          alert(error.message);
+        }
+      });
+    });
+  };
+
+  // LOAD PRODUCTS
+  const loadProducts = async () => {
+    if (!productList) return;
+
+    try {
+      const { products } = await api.get("/products");
+      currentProducts = Array.isArray(products) ? products : [];
+      renderProducts();
+    } catch (error) {
+      productList.textContent = error.message;
+    }
+  };
+  // PRODUCT IMAGE UPLOAD & PREVIEW
+  const productImageInput = productForm?.querySelector("[data-product-image-file]");
+  const productImagePreview = productForm?.querySelector("[data-product-image-preview]");
+  const productImageStatus = productForm?.querySelector("[data-product-image-upload-status]");
+
+  let productImagePreviewUrl = null;
+
+  const clearProductImagePreview = () => {
+    if (productImagePreviewUrl) {
+      URL.revokeObjectURL(productImagePreviewUrl);
+      productImagePreviewUrl = null;
+    }
+  };
+
+  const showProductImagePreview = (url) => {
+    if (!productImagePreview) return;
+
+    if (url) {
+      productImagePreview.src = url;
+      productImagePreview.hidden = false;
+    } else {
+      productImagePreview.removeAttribute("src");
+      productImagePreview.hidden = true;
+    }
+  };
+
+  productImageInput?.addEventListener("change", () => {
+    const file = productImageInput.files?.[0];
+
+    clearProductImagePreview();
+
+    if (!file) {
+      if (productImageStatus) productImageStatus.textContent = "";
+      showProductImagePreview(productForm.elements.image_url?.value);
+      return;
+    }
+
+    const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+    if (
+      !allowedTypes.includes(file.type) ||
+      file.size <= 0 ||
+      file.size > 5 * 1024 * 1024
+    ) {
+      productImageInput.value = "";
+
+      if (productImageStatus) {
+        productImageStatus.textContent = "Choose JPG, PNG or WebP image up to 5 MB.";
+      }
+
+      showProductImagePreview(productForm.elements.image_url?.value);
+      return;
+    }
+
+    productImagePreviewUrl = URL.createObjectURL(file);
+    showProductImagePreview(productImagePreviewUrl);
+
+    if (productImageStatus) {
+      productImageStatus.textContent = `Selected: ${file.name}`;
+    }
+  });
+  // EDIT PRODUCT
+  const editProduct = id => {
+    const product = currentProducts.find(
+      item => String(getProductId(item)) === String(id)
+    );
+
+    if (!product || !productForm) return;
+
+    editingProductId = id;
+
+    [
+      "name",
+      "category",
+      "brand",
+      "generic_name",
+      "strength",
+      "dosage_form",
+      "pack_size",
+      "price",
+      "mrp",
+      "image_url",
+      "description"
+    ].forEach(key => setValue(productForm, key, product[key]));
+    clearProductImagePreview();
+    showProductImagePreview(product.image_url || "");
+
+    if (productImageInput) productImageInput.value = "";
+    if (productImageStatus) productImageStatus.textContent = "Current product image";
+    const checkbox = productForm.elements.is_available;
+    if (checkbox) checkbox.checked = product.is_available !== 0 && product.is_available !== false;
+
+    setValue(productForm, "product_id", id);
+
+    $("[data-product-form-title]").textContent = "Edit product";
+    $("[data-product-submit]").textContent = "Update product";
+    $("[data-cancel-edit]").hidden = false;
+
+    productForm.scrollIntoView({ behavior: "smooth", block: "center" });
+  };
+
+  // CANCEL PRODUCT EDIT
+  const cancelEdit = () => {
+    editingProductId = null;
+    productForm?.reset();
+    clearProductImagePreview();
+    showProductImagePreview("");
+
+    if (productImageStatus) productImageStatus.textContent = "";
+    if (productImageInput) productImageInput.value = "";
+    setValue(productForm, "product_id", "");
+
+    if ($("[data-product-form-title]")) {
+      $("[data-product-form-title]").textContent = "Add a new product";
+    }
+
+    if ($("[data-product-submit]")) {
+      $("[data-product-submit]").textContent = "Add product";
+    }
+
+    if ($("[data-cancel-edit]")) {
+      $("[data-cancel-edit]").hidden = true;
+    }
+
+    setMessage(productForm, "");
+  };
+
+  $("[data-cancel-edit]")?.addEventListener("click", cancelEdit);
+
+
+  // ADD OR UPDATE PRODUCT
+  productForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const submitButton = $("[data-product-submit]");
+
+    const data = Object.fromEntries(
+      new FormData(productForm).entries()
+    );
+
+    data.is_available = Boolean(
+      productForm.elements.is_available?.checked
+    );
+
+    delete data.product_id;
+
+    if (submitButton) {
+      submitButton.disabled = true;
+      submitButton.textContent = "Saving...";
+    }
+
+    try {
+      // Upload selected product image first
+      const selectedImage = productImageInput?.files?.[0];
+
+      if (selectedImage) {
+        if (productImageStatus) {
+          productImageStatus.textContent = "Uploading product image...";
+        }
+
+        const uploadForm = new FormData();
+        uploadForm.append("image", selectedImage);
+
+        const uploadResult = await api.upload(
+          "/products/upload-image",
+          uploadForm
+        );
+
+        if (!uploadResult.url) {
+          throw new Error("Image uploaded but no image URL was returned.");
+        }
+
+        data.image_url = uploadResult.url;
+
+        if (productImageStatus) {
+          productImageStatus.textContent = "Image uploaded successfully.";
+        }
+      }
+
+      // Update existing product
+      if (editingProductId) {
+        await api.put(
+          `/products/${encodeURIComponent(editingProductId)}`,
+          data
+        );
+
+      } else {
+        // Create new product
+        await api.post("/products", data);
+      }
+
+      const successMessage = editingProductId
+        ? "Product updated successfully."
+        : "Product added successfully.";
+
+      cancelEdit();
+      await loadProducts();
+
+      setMessage(productForm, successMessage, "success");
+
+    } catch (error) {
+      setMessage(productForm, error.message, "error");
+
+    } finally {
+      if (submitButton) {
+        submitButton.disabled = false;
+        submitButton.textContent = editingProductId
+          ? "Update product"
+          : "Add product";
+      }
+    }
+  });
+
+  // PRODUCT SEARCH
+  productSearch?.addEventListener("input", renderProducts);
+
+  // ANALYTICS
+  const loadAnalytics = async () => {
+    try {
+      const { stats, popular_products, daily_visits } = await api.get("/pharmacy/analytics");
+
+      const values = {
+        "[data-total-visits]": stats?.total_visits,
+        "[data-unique-visitors]": stats?.unique_visitors,
+        "[data-today-visits]": stats?.today_visits,
+        "[data-product-views]": stats?.product_views,
+        "[data-analytics-visits]": stats?.total_visits,
+        "[data-analytics-unique-visitors]": stats?.unique_visitors,
+        "[data-analytics-product-views]": stats?.product_views,
+        "[data-whatsapp-enquiries]": stats?.whatsapp_enquiries
+      };
+
+      Object.entries(values).forEach(([selector, value]) => {
+        const el = $(selector);
+        if (el) el.textContent = Number(value || 0).toLocaleString("en-IN");
+      });
+
+      const chart = $("[data-analytics-chart]");
+
+      if (chart) {
+        const today = new Date();
+
+        const days = Array.from({ length: 7 }, (_, i) => {
+          const date = new Date(Date.UTC(
+            today.getUTCFullYear(),
+            today.getUTCMonth(),
+            today.getUTCDate() - (6 - i)
+          ));
+
+          const key = date.toISOString().slice(0, 10);
+          const record = daily_visits?.find(item => item.visit_date === key);
+
+          return {
+            label: date.toLocaleDateString("en-IN", {
+              weekday: "short",
+              timeZone: "UTC"
+            }),
+            visits: Number(record?.visits || 0)
+          };
+        });
+
+        const maxVisits = Math.max(...days.map(day => day.visits), 1);
+
+        chart.innerHTML = days.map(day => `
+          <div class="analytics-bar-item">
+            <div class="analytics-bar-value">${day.visits.toLocaleString("en-IN")}</div>
+            <div class="analytics-bar-track">
+              <div class="analytics-bar-fill"
+                   style="height: ${day.visits ? Math.max(day.visits / maxVisits * 100, 4) : 0}%"></div>
+            </div>
+            <div class="analytics-bar-label">${day.label}</div>
+          </div>
+        `).join("");
+      }
+
+      const renderPopular = container => {
+        if (!container) return;
+
+        if (!popular_products?.length) {
+          container.innerHTML = '<p class="muted">No product activity recorded yet.</p>';
+          return;
+        }
+
+        container.innerHTML = popular_products.map(product => `
+          <div class="popular-row">
+            <strong>${escapeHtml(product.name || "Product")}</strong>
+            <small>${Number(product.views || product.product_views || 0).toLocaleString("en-IN")} views</small>
+          </div>
+        `).join("");
+      };
+
+      renderPopular($("[data-popular-products]"));
+      renderPopular($("[data-analytics-popular]"));
+
+    } catch (error) {
+      const message = '<p class="muted">Analytics are currently unavailable.</p>';
+
+      if ($("[data-popular-products]")) {
+        $("[data-popular-products]").innerHTML = message;
+      }
+
+      if ($("[data-analytics-popular]")) {
+        $("[data-analytics-popular]").innerHTML = message;
+      }
+
+      console.error("Analytics error:", error.message);
+    }
+  };
+
+  // WEBSITE CUSTOMIZER
+  const customizerForm = $("[data-customizer-form]");
+
+  if (customizerForm) {
+    const preview = $("[data-customizer-preview]");
+    const bannerFileInput = customizerForm.querySelector("[data-banner-file]");
+    const bannerUploadStatus = customizerForm.querySelector("[data-banner-upload-status]");
+
+    let savedHeroBannerUrl = "";
+    let bannerPreviewObjectUrl = null;
+
+    const updateCustomizerPreview = () => {
+      if (!preview) return;
+
+      const getValue = (name, fallback = "") => {
+        const field = customizerForm.elements.namedItem(name);
+        return field ? field.value.trim() : fallback;
+      };
+
+      const selectedTheme = customizerForm.querySelector(
+        'input[name="theme"]:checked'
+      )?.value || "classic";
+
+      const themeColors = {
+        classic: ["#13866c", "#0d6654", "#e9f7f2"],
+        ocean: ["#1677b8", "#105780", "#e7f3fc"],
+        lavender: ["#8064b5", "#59427f", "#f1ebfa"]
+      };
+
+      const defaults = themeColors[selectedTheme] || themeColors.classic;
+      const primary = getValue("primary_color", defaults[0]);
+      const secondary = getValue("secondary_color", defaults[1]);
+      const accent = getValue("accent_color", defaults[2]);
+
+      preview.style.setProperty("--preview-primary", primary);
+      preview.style.setProperty("--preview-secondary", secondary);
+      preview.style.setProperty("--preview-accent", accent);
+
+      const title = getValue("hero_title", "Healthcare you can trust.");
+      const subtitle = getValue(
+        "hero_subtitle",
+        "Your trusted neighbourhood pharmacy."
+      );
+      const about = getValue(
+        "about_text",
+        "We are committed to helping our community access everyday healthcare products and pharmacy services."
+      );
+
+      const setPreviewText = (selector, value, fallback) => {
+        const element = preview.querySelector(selector);
+        if (element) element.textContent = value || fallback;
+      };
+
+      setPreviewText("[data-preview-title]", title, "Healthcare you can trust.");
+      setPreviewText("[data-preview-subtitle]", subtitle, "Your trusted neighbourhood pharmacy.");
+      setPreviewText(
+        "[data-preview-about]",
+        about,
+        "We are committed to helping our community access everyday healthcare products and pharmacy services."
+      );
+
+      const banner = bannerPreviewObjectUrl || savedHeroBannerUrl;
+      const hero = preview.querySelector("[data-preview-hero]");
+
+      if (hero) {
+        hero.style.backgroundImage = "";
+
+        if (banner) {
+          hero.style.backgroundImage =
+            `linear-gradient(90deg, ${accent}e8, ${accent}99), url("${banner}")`;
+        }
+      }
+    };
+
+    if (bannerFileInput) {
+      bannerFileInput.addEventListener("change", () => {
+        const file = bannerFileInput.files?.[0];
+
+        if (bannerPreviewObjectUrl) {
+          URL.revokeObjectURL(bannerPreviewObjectUrl);
+          bannerPreviewObjectUrl = null;
+        }
+
+        if (!file) {
+          if (bannerUploadStatus) bannerUploadStatus.textContent = "";
+          updateCustomizerPreview();
+          return;
+        }
+
+        const allowedTypes = ["image/jpeg", "image/png", "image/webp"];
+
+        if (!allowedTypes.includes(file.type) || file.size <= 0 || file.size > 5 * 1024 * 1024) {
+          bannerFileInput.value = "";
+          if (bannerUploadStatus) {
+            bannerUploadStatus.textContent = "Choose JPG, PNG or WebP image up to 5 MB.";
+          }
+          updateCustomizerPreview();
+          return;
+        }
+
+        bannerPreviewObjectUrl = URL.createObjectURL(file);
+
+        if (bannerUploadStatus) {
+          bannerUploadStatus.textContent = `Selected: ${file.name}`;
+        }
+
+        updateCustomizerPreview();
+      });
+    }
+
+    // Apply the selected theme palette to all colour fields.
+    const applySelectedTheme = () => {
+      const selectedTheme = customizerForm.querySelector(
+        'input[name="theme"]:checked'
+      )?.value || "classic";
+
+      const themeColors = {
+        classic: ["#13866c", "#0d6654", "#e9f7f2"],
+        ocean: ["#1677b8", "#105780", "#e7f3fc"],
+        lavender: ["#8064b5", "#59427f", "#f1ebfa"]
+      };
+
+      const palette = themeColors[selectedTheme] || themeColors.classic;
+
+      ["primary_color", "secondary_color", "accent_color"].forEach(
+        (name, index) => {
+          const field = customizerForm.elements.namedItem(name);
+          if (field) field.value = palette[index];
+        }
+      );
+
+      updateCustomizerPreview();
+    };
+
+    customizerForm.querySelectorAll('input[name="theme"]').forEach(radio => {
+      radio.addEventListener("change", applySelectedTheme);
+    });
+
+    customizerForm.addEventListener("input", updateCustomizerPreview);
+    customizerForm.addEventListener("change", updateCustomizerPreview);
+
+    const loadWebsiteSettings = async () => {
+      try {
+        const { settings } = await api.get("/pharmacy/website-settings");
+
+        if (!settings) return;
+
+        Object.entries(settings).forEach(([key, value]) => {
+          if (value == null) return;
+
+          if (key === "hero_banner_url") {
+            savedHeroBannerUrl = value || "";
+            return;
+          }
+
+          if (key === "theme") {
+            const radio = customizerForm.querySelector(
+              `input[name="theme"][value="${value}"]`
+            );
+            if (radio) radio.checked = true;
+          } else {
+            const field = customizerForm.elements.namedItem(key);
+            if (field && typeof field.value !== "undefined") {
+              field.value = value;
+            }
+          }
+        });
+      } catch (error) {
+        setMessage(customizerForm, error.message, "error");
+      }
+    };
+
+    customizerForm.addEventListener("submit", async event => {
+      event.preventDefault();
+
+      const settings = Object.fromEntries(new FormData(customizerForm).entries());
+      settings.hero_banner_url = savedHeroBannerUrl;
+
+      const selectedBannerFile = bannerFileInput?.files?.[0];
+      const saveButton = customizerForm.querySelector("[data-save-customizer]");
+
+      if (saveButton) {
+        saveButton.disabled = true;
+        saveButton.textContent = "Saving...";
+      }
+
+      try {
+        if (selectedBannerFile) {
+          if (bannerUploadStatus) {
+            bannerUploadStatus.textContent = "Uploading banner...";
+          }
+
+          const uploadForm = new FormData();
+          uploadForm.append("banner", selectedBannerFile);
+
+          const uploadResult = await api.upload(
+            "/pharmacy/website-banner",
+            uploadForm
+          );
+
+          if (!uploadResult.url) {
+            throw new Error("Image uploaded but no image URL was returned.");
+          }
+
+          savedHeroBannerUrl = uploadResult.url;
+          settings.hero_banner_url = savedHeroBannerUrl;
+
+          if (bannerPreviewObjectUrl) {
+            URL.revokeObjectURL(bannerPreviewObjectUrl);
+            bannerPreviewObjectUrl = null;
+          }
+
+          bannerFileInput.value = "";
+
+          if (bannerUploadStatus) {
+            bannerUploadStatus.textContent = "Banner uploaded successfully.";
+          }
+
+          updateCustomizerPreview();
+        }
+
+        await api.put("/pharmacy/website-settings", settings);
+        setMessage(customizerForm, "Website design saved successfully.", "success");
+      } catch (error) {
+        setMessage(customizerForm, error.message, "error");
+      } finally {
+        if (saveButton) {
+          saveButton.disabled = false;
+          saveButton.textContent = "Save website design";
+        }
+      }
+    });
+
+    await loadWebsiteSettings();
+    updateCustomizerPreview();
+  }
+
+  // INITIAL LOAD
+  await loadProfile();
+  await loadProducts();
+  await loadAnalytics();
 });
-function escapeHtml(value) { return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c])); }
+
+function escapeHtml(value) {
+  return String(value ?? "").replace(/[&<>"']/g, character => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[character]);
+}

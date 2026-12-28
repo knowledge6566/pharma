@@ -1,4 +1,4 @@
-const API_BASE = "http://localhost:8788/api";
+const API_BASE = window.MEDIWEB_API_BASE || "https://mediweb-api.shauryabolgerr.workers.dev/api";
 
 const params = new URLSearchParams(window.location.search);
 const slug = params.get("slug");

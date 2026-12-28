@@ -7,9 +7,10 @@
   <title>MediWeb — Your Pharmacy, Online</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/main.css">
-  <link rel="stylesheet" href="./css/responsive.css">
+  <link rel="stylesheet" href="./css/main.css?v=pricing-hover-2">
+  <link rel="stylesheet" href="./css/responsive.css?v=pricing-hover-2">
   <script defer src="./js/api.js"></script>
+  <script defer src="./js/home.js?v=pricing-hover-2"></script>
   <script defer src="./js/main.js"></script>
 </head>
 <body>
@@ -69,11 +70,9 @@
     </div></section>
 
     <section class="section-wrap section-block pricing-section" id="pricing">
-      <div class="section-heading"><span class="eyebrow">STRAIGHTFORWARD PLANS</span><h2>Choose what works<br>for your pharmacy.</h2><p>Illustrative launch pricing. Final plans and payment features can be configured before launch.</p></div>
-      <div class="pricing-grid">
-        <article class="price-card"><span class="plan-name">Starter</span><h3>₹499<span>/month</span></h3><p>For pharmacies getting started online.</p><ul><li>Pharmacy profile page</li><li>Product catalogue</li><li>Mobile-friendly design</li><li>Dashboard access</li></ul><a class="button button-outline" href="./pages/register.html">Get started</a></article>
-        <article class="price-card price-featured"><span class="popular-tag">POPULAR</span><span class="plan-name">Growth</span><h3>₹999<span>/month</span></h3><p>For pharmacies ready to grow their reach.</p><ul><li>Everything in Starter</li><li>Expanded catalogue tools</li><li>Custom store branding</li><li>Priority support (planned)</li></ul><a class="button button-primary" href="./pages/register.html">Choose Growth</a></article>
-        <article class="price-card"><span class="plan-name">Business</span><h3>Custom</h3><p>For larger teams and custom requirements.</p><ul><li>Growth features</li><li>Multi-location requirements</li><li>Custom onboarding</li><li>Contact for details</li></ul><a class="button button-outline" href="mailto:hello@mediweb.example">Contact us</a></article>
+      <div class="section-heading"><span class="eyebrow">STRAIGHTFORWARD PLANS</span><h2>Choose what works<br>for your pharmacy.</h2><p>Explore the subscription plans currently offered by MediWeb.</p></div>
+      <div class="pricing-grid" data-public-plans>
+        <p>Loading available plans...</p>
       </div>
     </section>
 

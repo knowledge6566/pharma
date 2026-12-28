@@ -1,18 +1,56 @@
 document.addEventListener("DOMContentLoaded", () => {
   const form = document.querySelector("[data-auth-form]");
+
   if (!form) return;
-  const message = document.querySelector(".form-message");
-  const setMessage = (text, type = "error") => { message.textContent = text; message.className = `form-message ${type}`; };
+
+  const formType = form.dataset.authForm;
+  const message = form.querySelector(".form-message");
+  const button = form.querySelector('button[type="submit"]');
+
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const values = Object.fromEntries(new FormData(form).entries());
-    const isRegister = form.dataset.authForm === "register";
+
+    const formData = new FormData(form);
+    const email = String(formData.get("email") || "").trim().toLowerCase();
+    const password = String(formData.get("password") || "");
+
+    const payload = { email, password };
+
+    if (formType === "register") {
+      payload.name = String(formData.get("name") || "").trim();
+    }
+
+    if (formType !== "login" && formType !== "register") return;
+
+    message.textContent = "";
+    message.className = "form-message";
+
+    button.disabled = true;
+    button.textContent = formType === "login" ? "Logging in..." : "Creating account...";
+
     try {
-      const result = await api.post(isRegister ? "/auth/register" : "/auth/login", values);
+      const endpoint = formType === "login" ? "/auth/login" : "/auth/register";
+      const result = await window.api.post(endpoint, payload);
+
+      if (!result.token || !result.user) {
+        throw new Error("Invalid server response.");
+      }
+
       localStorage.setItem("mediweb_token", result.token);
       localStorage.setItem("mediweb_user", JSON.stringify(result.user));
-      setMessage("Success! Opening your dashboard…", "success");
+
+      message.textContent = "Success! Redirecting...";
+      message.classList.add("success");
+
       window.location.href = "./dashboard.html";
-    } catch (error) { setMessage(error.message); }
+
+    } catch (error) {
+      message.textContent = error.message || "Unable to continue. Please try again.";
+      message.classList.add("error");
+
+    } finally {
+      button.disabled = false;
+      button.textContent = formType === "login" ? "Log in →" : "Create account →";
+    }
   });
 });

@@ -1,1 +1,585 @@
-<!DOCTYPE html><html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Dashboard — MediWeb</title><link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;600;700&family=Manrope:wght@700;800&display=swap" rel="stylesheet"><link rel="stylesheet" href="../css/main.css"><link rel="stylesheet" href="../css/dashboard.css"><script defer src="../js/api.js"></script><script defer src="../js/dashboard.js"></script></head><body class="dashboard-body"><div class="dashboard-layout"><aside class="dashboard-sidebar"><a class="brand" href="../index.html"><span class="brand-mark">+</span> medi<span>web</span></a><div class="side-label">WORKSPACE</div><a class="side-link active" href="dashboard.html">Overview</a><a class="side-link" href="#profile">Pharmacy profile</a><a class="side-link" href="#products">Products</a><div class="side-label">ACCOUNT</div><a class="side-link" href="#" data-logout>Log out</a></aside><main class="dashboard-main"><div class="dashboard-top"><div><h1>Dashboard</h1><p>Manage your pharmacy's online presence.</p></div><div class="dashboard-user">Signed in as <strong data-user-name>Pharmacy owner</strong></div></div><div class="stats-grid"><div class="stat-card"><span>Store status</span><strong>Setup</strong></div><div class="stat-card"><span>Products</span><strong>—</strong></div><div class="stat-card"><span>Website visits</span><strong>—</strong></div></div><section class="panel-card dashboard-form" id="profile"><h2>Pharmacy profile</h2><p class="muted">Complete your public pharmacy details.</p><form data-pharmacy-form><div class="form-field"><label>Pharmacy name</label><input name="name" required placeholder="CarePlus Pharmacy"></div><div class="form-field"><label>Website slug</label><input name="slug" required pattern="[a-z0-9-]+" placeholder="careplus-pharmacy"></div><div class="form-field"><label>Phone</label><input name="phone" placeholder="+91 98765 43210"></div><div class="form-field"><label>Address</label><input name="address" placeholder="Street, city, state"></div><div class="form-field"><label>Description</label><textarea name="description" rows="3" style="width:100%;border:1px solid #dce7ea;border-radius:9px;padding:12px;font:14px 'DM Sans'"></textarea></div><button class="button button-primary" type="submit">Save pharmacy profile</button><p class="form-message" aria-live="polite"></p></form></section><section class="panel-card" id="products" style="margin-top:20px"><h2>Add a product</h2><form class="dashboard-form" data-product-form><div class="form-field"><label>Product name</label><input name="name" required placeholder="Product name"></div><div class="form-field"><label>Category</label><input name="category" placeholder="Personal care"></div><div class="form-field"><label>Price (INR)</label><input name="price" type="number" min="0" step="0.01" required placeholder="199"></div><button class="button button-primary" type="submit">Add product</button><p class="form-message" aria-live="polite"></p></form><h2 style="margin-top:28px">Your products</h2><div class="product-list" data-product-list><p class="muted">Loading products…</p></div></section></main></div></body></html>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pharmacy Dashboard — MediWeb</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../css/main.css">
+  <link rel="stylesheet" href="../css/dashboard.css?v=20261228-analytics1">
+
+  <script defer src="../js/api.js?v=20261227-2"></script>
+  <script defer src="../js/dashboard.js"></script>
+</head>
+
+<body class="dashboard-body">
+<div class="dashboard-layout">
+
+  <aside class="dashboard-sidebar">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark">+</span> medi<span>web</span>
+    </a>
+
+    <div class="side-label">WORKSPACE</div>
+    <a class="side-link active" href="#overview" data-nav="overview">▦ &nbsp; Overview</a>
+    <a class="side-link" href="#profile" data-nav="profile">▤ &nbsp; Pharmacy profile</a>
+    <a class="side-link" href="#customizer" data-nav="customizer">🎨 &nbsp; Website Customizer</a>
+    <a class="side-link" href="#products" data-nav="products">▣ &nbsp; Products</a>
+    <a class="side-link" href="#analytics" data-nav="analytics">▥ &nbsp; Analytics</a>
+
+    <div class="side-label">ACCOUNT</div>
+    <a class="side-link" href="#account" data-nav="account">♙ &nbsp; My Account</a>
+    <a class="side-link" href="#" data-logout>↪ &nbsp; Log out</a>
+
+    <div class="sidebar-footer">
+      <div class="sidebar-avatar">M</div>
+      <div>
+        <strong data-user-name>Pharmacy owner</strong>
+        <small>Pharmacy account</small>
+      </div>
+    </div>
+  </aside>
+
+  <main class="dashboard-main">
+
+    <header class="dashboard-top">
+      <div>
+        <p class="eyebrow">PHARMACY WORKSPACE</p>
+        <h1>Welcome back<span data-welcome-name></span>!</h1>
+        <p>Manage your pharmacy website and product catalogue.</p>
+      </div>
+      <a class="button button-outline" data-public-link href="#" target="_blank" hidden>
+        View website ↗
+      </a>
+    </header>
+
+    <!-- OVERVIEW -->
+    <section id="overview" class="dashboard-section">
+      <div class="section-heading">
+        <div>
+          <h2>Overview</h2>
+          <p>Here's how your pharmacy website is performing.</p>
+        </div>
+        <span class="status-pill" data-store-status>Checking status</span>
+      </div>
+
+      <div class="stats-grid">
+        <article class="stat-card stat-green">
+          <div class="stat-top"><span>Total products</span><span>▣</span></div>
+          <strong data-total-products>—</strong>
+          <small>Products in your catalogue</small>
+        </article>
+
+        <article class="stat-card stat-blue">
+          <div class="stat-top"><span>Total website visits</span><span>↗</span></div>
+          <strong data-total-visits>—</strong>
+          <small>All recorded page visits</small>
+        </article>
+
+        <article class="stat-card stat-green">
+          <div class="stat-top"><span>Unique visitors</span><span>👤</span></div>
+          <strong data-unique-visitors>—</strong>
+          <small>Distinct website visitors</small>
+        </article>
+
+        <article class="stat-card stat-purple">
+          <div class="stat-top"><span>Today's visits</span><span>◷</span></div>
+          <strong data-today-visits>—</strong>
+          <small>Page visits today</small>
+        </article>
+
+        <article class="stat-card stat-orange">
+          <div class="stat-top"><span>Product views</span><span>◎</span></div>
+          <strong data-product-views>—</strong>
+          <small>Recorded product interactions</small>
+        </article>
+      </div>
+
+      <div class="overview-grid">
+        <article class="panel-card">
+          <div class="panel-heading">
+            <div><h3>Popular products</h3><p>Most viewed products</p></div>
+          </div>
+          <div data-popular-products class="popular-list">
+            <p class="muted">Loading analytics...</p>
+          </div>
+        </article>
+
+        <article class="panel-card quick-panel">
+          <h3>Quick actions</h3>
+          <p>Manage your online pharmacy presence.</p>
+          <a href="#profile" class="quick-action" data-jump="profile">＋ <span><strong>Update pharmacy profile</strong><small>Logo, contact and licence details</small></span> →</a>
+          <a href="#products" class="quick-action" data-jump="products">＋ <span><strong>Add a product</strong><small>Publish a product in your catalogue</small></span> →</a>
+          <a href="#analytics" class="quick-action" data-jump="analytics">↗ <span><strong>View analytics</strong><small>See visits and product activity</small></span> →</a>
+        </article>
+      </div>
+    </section>
+
+    <!-- PHARMACY PROFILE -->
+    <section id="profile" class="dashboard-section">
+      <div class="section-heading">
+        <div>
+          <h2>Pharmacy profile</h2>
+          <p>These details appear on your public pharmacy website.</p>
+        </div>
+      </div>
+
+      <article class="panel-card">
+        <form data-pharmacy-form>
+          <details class="form-accordion" open>
+            <summary>
+              <span><strong>Basic Information</strong><small>Pharmacy name and contact details</small></span>
+            </summary>
+            <div class="form-grid">
+              <div class="form-field">
+                <label>Pharmacy name *</label>
+                <input name="name" required placeholder="CarePlus Pharmacy">
+              </div>
+              <div class="form-field">
+                <label>Website slug *</label>
+                <input name="slug" required pattern="[a-z0-9-]+" placeholder="careplus-pharmacy">
+              </div>
+              <div class="form-field">
+                <label>Phone number</label>
+                <input name="phone" placeholder="+91 98765 43210">
+              </div>
+              <div class="form-field">
+                <label>WhatsApp number</label>
+                <input name="whatsapp" placeholder="+91 98765 43210">
+              </div>
+            </div>
+          </details>
+
+          <details class="form-accordion">
+            <summary>
+              <span><strong>Location & Website</strong><small>Logo, address, website description and opening hours</small></span>
+            </summary>
+            <div class="form-grid">
+              <div class="form-field full-width">
+                <label>Pharmacy logo URL</label>
+                <input name="logo_url" type="url" placeholder="https://example.com/logo.png">
+                <small>Use a publicly accessible image URL.</small>
+              </div>
+              <div class="form-field full-width">
+                <label>Full pharmacy address</label>
+                <textarea name="address" rows="2" placeholder="Street, city, district, state, PIN code"></textarea>
+              </div>
+              <div class="form-field full-width">
+                <label>Pharmacy description</label>
+                <textarea name="description" rows="3" placeholder="Tell visitors about your pharmacy..."></textarea>
+              </div>
+              <div class="form-field full-width">
+                <label>Google Maps link</label>
+                <input name="google_maps_url" type="url" placeholder="https://maps.google.com/...">
+              </div>
+              <div class="form-field full-width">
+                <label>Opening hours</label>
+                <textarea name="opening_hours" rows="2" placeholder="Monday–Saturday: 9 AM–9 PM&#10;Sunday: 10 AM–2 PM"></textarea>
+              </div>
+            </div>
+          </details>
+
+          <details class="form-accordion">
+            <summary>
+              <span><strong>Licence & Registration</strong><small>Drug licence, GSTIN and pharmacist details</small></span>
+            </summary>
+            <div class="form-grid">
+              <div class="form-field">
+                <label>GSTIN</label>
+                <input name="gstin" placeholder="GST identification number">
+              </div>
+              <div class="form-field">
+                <label>Drug licence number</label>
+                <input name="drug_license_number" placeholder="Drug licence number">
+              </div>
+              <div class="form-field">
+                <label>Drug licence type</label>
+                <input name="drug_license_type" placeholder="Retail / Wholesale">
+              </div>
+              <div class="form-field">
+                <label>Licence holder name</label>
+                <input name="license_holder_name" placeholder="Licence holder's name">
+              </div>
+              <div class="form-field">
+                <label>Registered pharmacist name</label>
+                <input name="pharmacist_name" placeholder="Pharmacist name">
+              </div>
+              <div class="form-field">
+                <label>Pharmacist registration number</label>
+                <input name="pharmacist_registration_number" placeholder="Registration number">
+              </div>
+              <div class="form-field full-width">
+                <label>Pharmacist photo URL</label>
+                <input name="pharmacist_photo_url" type="url" placeholder="https://example.com/pharmacist.jpg">
+              </div>
+            </div>
+          </details>
+
+          <div class="form-field" data-plan-field hidden>
+            <label>Choose subscription plan *</label>
+            <select name="plan_id" data-plan-select required>
+              <option value="">Loading plans...</option>
+            </select>
+          </div>
+
+          <button class="button button-primary" type="submit">Save pharmacy details</button>
+          <p class="form-message" aria-live="polite"></p>
+        </form>
+      </article>
+    </section>
+
+    <!-- WEBSITE CUSTOMIZER -->
+    <section id="customizer" class="dashboard-section">
+      <div class="section-heading">
+        <div>
+          <h2>Website Customizer</h2>
+          <p>Personalise your pharmacy website's appearance and content.</p>
+        </div>
+      </div>
+
+      <article class="panel-card">
+        <form data-customizer-form>
+
+          <div class="form-section-title">
+            <h3>Choose your website theme</h3>
+            <p>Select a design style for your pharmacy website.</p>
+          </div>
+
+          <div class="customizer-theme-grid">
+            <label class="customizer-theme-option">
+              <input type="radio" name="theme" value="classic" checked>
+              <span class="theme-preview theme-classic"></span>
+              <strong>Classic Green</strong>
+              <small>Clean and professional</small>
+            </label>
+
+            <label class="customizer-theme-option">
+              <input type="radio" name="theme" value="ocean">
+              <span class="theme-preview theme-ocean"></span>
+              <strong>Ocean Blue</strong>
+              <small>Modern and calming</small>
+            </label>
+
+            <label class="customizer-theme-option">
+              <input type="radio" name="theme" value="lavender">
+              <span class="theme-preview theme-lavender"></span>
+              <strong>Lavender</strong>
+              <small>Soft and elegant</small>
+            </label>
+          </div>
+
+          <div class="form-section-title">
+            <h3>Custom colours</h3>
+            <p>Choose your own website colours.</p>
+          </div>
+
+          <div class="form-grid">
+            <div class="form-field">
+              <label for="customizer-primary">Primary colour</label>
+              <input id="customizer-primary" type="color" name="primary_color" value="#13866c">
+            </div>
+            <div class="form-field">
+              <label for="customizer-secondary">Secondary colour</label>
+              <input id="customizer-secondary" type="color" name="secondary_color" value="#0d6654">
+            </div>
+            <div class="form-field">
+              <label for="customizer-accent">Accent colour</label>
+              <input id="customizer-accent" type="color" name="accent_color" value="#e9f7f2">
+            </div>
+          </div>
+
+          <div class="form-section-title">
+            <h3>Homepage hero section</h3>
+            <p>Customise the main heading and banner.</p>
+          </div>
+
+          <div class="form-field">
+            <label>Hero heading</label>
+            <input name="hero_title" maxlength="120" required placeholder="Healthcare you can trust.">
+          </div>
+
+          <div class="form-field">
+            <label>Hero subtitle</label>
+            <textarea name="hero_subtitle" rows="3" maxlength="300" required placeholder="Your trusted neighbourhood pharmacy."></textarea>
+          </div>
+
+          <div class="form-field">
+            <label for="hero-banner-file">Upload Hero Banner</label>
+            <input id="hero-banner-file" type="file" accept="image/png,image/jpeg,image/webp" data-banner-file>
+            <small>Choose JPG, PNG or WebP image. Maximum size: 5 MB.</small>
+            <p data-banner-upload-status></p>
+          </div>
+
+          <div class="form-section-title">
+            <h3>About your pharmacy</h3>
+            <p>Write a short introduction for visitors.</p>
+          </div>
+
+          <div class="form-field">
+            <label>About section text</label>
+            <textarea name="about_text" rows="5" maxlength="2000" placeholder="Tell customers about your pharmacy..."></textarea>
+          </div>
+
+          <button class="button button-primary" type="submit" data-save-customizer>
+            Save website design
+          </button>
+          <p class="form-message" aria-live="polite"></p>
+        </form>
+      </article>
+
+      <!-- LIVE WEBSITE PREVIEW -->
+      <article class="panel-card live-preview-panel">
+        <div class="live-preview-heading">
+          <div>
+            <h3>Live Website Preview</h3>
+            <p>Changes appear here instantly. Save to publish them to your website.</p>
+          </div>
+          <span class="live-preview-status">LIVE PREVIEW</span>
+        </div>
+
+        <div class="live-preview-browser">
+          <div class="live-preview-browser-bar">
+            <span></span><span></span><span></span>
+            <small>Your pharmacy website</small>
+          </div>
+
+          <div class="live-preview-site" data-customizer-preview>
+            <header class="preview-site-header">
+              <div class="preview-site-brand">
+                <span class="preview-brand-icon">✚</span>
+                <strong data-preview-pharmacy-name>Your Pharmacy</strong>
+              </div>
+              <span class="preview-site-nav">HOME &nbsp;&nbsp; ABOUT &nbsp;&nbsp; CONTACT</span>
+            </header>
+
+            <section class="preview-site-hero" data-preview-hero>
+              <div class="preview-hero-content">
+                <span class="preview-eyebrow">YOUR HEALTH, OUR PRIORITY</span>
+                <h2 data-preview-title>Healthcare you can trust.</h2>
+                <p data-preview-subtitle>Your trusted neighbourhood pharmacy.</p>
+                <span class="preview-cta">Explore Our Products</span>
+              </div>
+            </section>
+
+            <section class="preview-site-about">
+              <span>ABOUT OUR PHARMACY</span>
+              <h3>Your neighbourhood healthcare partner.</h3>
+              <p data-preview-about>We are committed to helping our community access everyday healthcare products and pharmacy services.</p>
+            </section>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- PRODUCTS -->
+    <section id="products" class="dashboard-section">
+      <div class="section-heading">
+        <div>
+          <h2>Product catalogue</h2>
+          <p>Add and manage the products visitors can view on your website.</p>
+        </div>
+        <span class="count-pill"><span data-product-count>0</span> products</span>
+      </div>
+
+      <article class="panel-card">
+        <form data-product-form>
+          <input type="hidden" name="product_id">
+
+          <div class="form-section-title">
+            <h3 data-product-form-title>Add a new product</h3>
+            <p>Provide accurate product information for visitors.</p>
+          </div>
+
+          <details class="form-accordion" open>
+            <summary>
+              <span><strong>Product Information</strong><small>Name, category and brand details</small></span>
+            </summary>
+            <div class="form-grid">
+              <div class="form-field">
+                <label>Product name *</label>
+                <input name="name" required placeholder="Paracetamol">
+              </div>
+              <div class="form-field">
+                <label>Category</label>
+                <input name="category" placeholder="Medicines">
+              </div>
+              <div class="form-field">
+                <label>Brand</label>
+                <input name="brand" placeholder="Brand name">
+              </div>
+              <div class="form-field">
+                <label>Generic name</label>
+                <input name="generic_name" placeholder="Generic medicine name">
+              </div>
+            </div>
+          </details>
+
+          <details class="form-accordion">
+            <summary>
+              <span><strong>Product Specifications</strong><small>Strength, dosage form and pack details</small></span>
+            </summary>
+           <div class="form-grid">
+  <div class="form-field">
+    <label>Display price (₹)</label>
+    <input name="price" type="number" min="0" step="0.01" required placeholder="50">
+  </div>
+
+  <div class="form-field">
+    <label>MRP (₹)</label>
+    <input name="mrp" type="number" min="0" step="0.01" placeholder="60">
+  </div>
+  <div class="form-field full-width">
+    <label>
+      <input type="checkbox" name="is_available" checked>
+      Available on public website
+    </label>
+  </div>
+  <div class="form-field full-width">
+    <label>Product image</label>
+    <input type="hidden" name="image_url">
+    <input type="file" accept="image/jpeg,image/png,image/webp" data-product-image-file>
+    <small>JPG, PNG or WebP. Maximum size: 5 MB.</small>
+    <p data-product-image-upload-status class="muted" aria-live="polite"></p>
+    <img data-product-image-preview alt="Product image preview" hidden style="width:120px;height:120px;object-fit:cover;border-radius:10px;margin-top:10px;">
+  </div>
+</div>
+          </details>
+
+          <div class="dashboard-actions">
+            <button class="button button-primary" type="submit" data-product-submit>Add product</button>
+            <button class="button button-outline" type="button" data-cancel-edit hidden>Cancel editing</button>
+          </div>
+          <p class="form-message" aria-live="polite"></p>
+        </form>
+      </article>
+
+      <article class="panel-card product-manager">
+        <div class="panel-heading">
+          <div><h3>Your products</h3><p>Manage your published catalogue.</p></div>
+          <input class="product-search" type="search" data-product-search placeholder="Search products...">
+        </div>
+        <div class="product-list" data-product-list>
+          <p class="muted">Loading products...</p>
+        </div>
+      </article>
+    </section>
+
+    <!-- ANALYTICS -->
+    <section id="analytics" class="dashboard-section">
+      <div class="section-heading">
+        <div>
+          <h2>Website analytics</h2>
+          <p>Understand how visitors interact with your pharmacy catalogue.</p>
+        </div>
+      </div>
+
+      <div class="stats-grid analytics-grid">
+        <article class="stat-card stat-blue">
+          <div class="stat-top"><span>Total visits</span><span>↗</span></div>
+          <strong data-analytics-visits>—</strong>
+          <small>Recorded page visits</small>
+        </article>
+        <article class="stat-card stat-green">
+          <div class="stat-top"><span>Unique visitors</span><span>👤</span></div>
+          <strong data-analytics-unique-visitors>—</strong>
+          <small>Distinct website visitors</small>
+        </article>
+        <article class="stat-card stat-purple">
+          <div class="stat-top"><span>Product views</span><span>◎</span></div>
+          <strong data-analytics-product-views>—</strong>
+          <small>Product interactions</small>
+        </article>
+        <article class="stat-card stat-green">
+          <div class="stat-top"><span>WhatsApp enquiries</span><span>☏</span></div>
+          <strong data-whatsapp-enquiries>—</strong>
+          <small>Recorded WhatsApp clicks</small>
+        </article>
+      </div>
+
+      <article class="panel-card analytics-chart-panel">
+        <h3>Visits over last 7 days</h3>
+        <p class="muted">Daily visitors to your pharmacy website.</p>
+        <div class="analytics-chart" data-analytics-chart>
+          <p class="muted">Loading chart...</p>
+        </div>
+      </article>
+
+      <article class="panel-card">
+        <h3>Popular products</h3>
+        <p class="muted">Products receiving the most recorded interactions.</p>
+        <div data-analytics-popular class="popular-list">
+          <p class="muted">Loading analytics...</p>
+        </div>
+      </article>
+    </section>
+
+    <!-- MY ACCOUNT -->
+    <section id="account" class="dashboard-section">
+      <div class="section-heading">
+        <div>
+          <h2>My Account</h2>
+          <p>View your owner, pharmacy and subscription information.</p>
+        </div>
+      </div>
+
+      <div class="account-grid">
+        <article class="panel-card account-card">
+          <div class="account-card-heading">
+            <span class="account-icon">♙</span>
+            <div><h3>Owner information</h3><p>Your registered account details</p></div>
+          </div>
+          <div class="account-details">
+            <div><small>Full name</small><strong data-account-owner>—</strong></div>
+            <div><small>Email address</small><strong data-account-email>—</strong></div>
+            <div><small>Account role</small><strong data-account-role>—</strong></div>
+          </div>
+        </article>
+
+        <article class="panel-card account-card">
+          <div class="account-card-heading">
+            <span class="account-icon">✚</span>
+            <div><h3>Pharmacy information</h3><p>Your registered pharmacy details</p></div>
+          </div>
+          <div class="account-details">
+            <div><small>Pharmacy name</small><strong data-account-pharmacy>—</strong></div>
+            <div><small>Website address</small><strong data-account-slug>—</strong></div>
+            <div><small>Phone number</small><strong data-account-phone>—</strong></div>
+            <div><small>Address</small><strong data-account-address>—</strong></div>
+            <div><small>GSTIN</small><strong data-account-gstin>—</strong></div>
+            <div><small>Drug licence number</small><strong data-account-license>—</strong></div>
+            <div><small>Licence type</small><strong data-account-license-type>—</strong></div>
+            <div><small>Licence holder</small><strong data-account-license-holder>—</strong></div>
+            <div><small>Pharmacist name</small><strong data-account-pharmacist>—</strong></div>
+            <div><small>Pharmacist registration</small><strong data-account-pharmacist-registration>—</strong></div>
+          </div>
+          <a class="button button-outline account-edit-link" href="#profile" data-jump="profile">Edit pharmacy profile</a>
+        </article>
+
+        <article class="panel-card account-card subscription-card">
+          <div class="account-card-heading">
+            <span class="account-icon">◇</span>
+            <div><h3>Subscription details</h3><p>Your current MediWeb plan</p></div>
+          </div>
+          <div class="account-details">
+            <div><small>Current plan</small><strong data-account-plan>—</strong></div>
+            <div><small>Monthly price</small><strong data-account-price>—</strong></div>
+            <div><small>Subscription status</small><strong data-account-subscription-status>—</strong></div>
+            <div><small>Start date</small><strong data-account-start-date>—</strong></div>
+            <div><small>End date</small><strong data-account-end-date>—</strong></div>
+          </div>
+        </article>
+      </div>
+      <p class="muted account-note">For changes to your registered account email or owner information, contact MediWeb support.</p>
+    </section>
+
+    <footer class="dashboard-footer">
+      <span>Powered by <strong>MediWeb</strong></span>
+      <span>Pharmacy catalogue management</span>
+    </footer>
+
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,395 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediWeb | Super Admin</title>
+  <link rel="stylesheet" href="admin.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+
+  <div id="loginScreen" class="login-screen">
+    <div class="login-card">
+      <div class="brand-mark">M</div>
+      <h1>MediWeb Admin</h1>
+      <p>Sign in to manage your platform</p>
+
+      <form id="loginForm">
+        <label>Email address</label>
+        <input type="email" id="adminEmail" placeholder="admin@mediweb.com" required>
+
+        <label>Password</label>
+        <input type="password" id="adminPassword" placeholder="Enter your password" required>
+
+        <button type="submit" id="loginBtn">Sign in to dashboard</button>
+        <p id="loginError" class="error-message"></p>
+      </form>
+    </div>
+  </div>
+
+  <div id="dashboard" class="app hidden">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-mark">M</div>
+        <div>
+          <h2>MediWeb</h2>
+          <span>SUPER ADMIN</span>
+        </div>
+      </div>
+
+      <div class="nav-label">WORKSPACE</div>
+      <nav>
+        <button class="nav-item active" data-page="overview">▦ <span>Overview</span></button>
+        <button class="nav-item" data-page="plans">◇ <span>Subscription Plans</span></button>
+        <button class="nav-item" data-page="pharmacies">▣ <span>Pharmacies</span></button>
+        <button class="nav-item" data-page="subscriptions">◷ <span>Subscriptions</span></button>
+        <button class="nav-item" data-page="owners">♙ <span>Registered Owners</span></button>
+      </nav>
+
+      <div class="sidebar-bottom">
+        <div class="admin-profile">
+          <div class="avatar">A</div>
+          <div>
+            <strong>MediWeb Admin</strong>
+            <small>Platform Administrator</small>
+          </div>
+        </div>
+        <button id="logoutBtn" class="logout-btn">↪ Sign out</button>
+      </div>
+    </aside>
+
+    <main class="main-content">
+      <header class="topbar">
+        <div>
+          <span class="breadcrumb">MediWeb / <strong id="breadcrumb">Overview</strong></span>
+          <h1 id="pageTitle">Overview</h1>
+        </div>
+        <div class="topbar-right">
+          <span class="status-dot"></span>
+          <span>Platform Admin</span>
+        </div>
+      </header>
+
+      <section id="overviewPage" class="page">
+        <div class="welcome">
+          <div>
+            <h2>Welcome back, Admin 👋</h2>
+            <p>Here's what's happening with your MediWeb platform.</p>
+          </div>
+          <button class="primary-btn" data-goto="plans">Manage plans →</button>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <span>Total Pharmacies</span>
+            <h2 id="totalPharmacies">—</h2>
+            <small>Registered on MediWeb</small>
+          </div>
+          <div class="stat-card">
+            <span>Active Plans</span>
+            <h2 id="totalPlans">—</h2>
+            <small>Available subscription plans</small>
+          </div>
+          <div class="stat-card">
+            <span>Subscriptions</span>
+            <h2 id="totalSubscriptions">—</h2>
+            <small>Recorded subscriptions</small>
+          </div>
+          <div class="stat-card">
+            <span>Admin Status</span>
+            <h2 class="active-text">Active</h2>
+            <small>Authenticated administrator</small>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-heading">
+            <div>
+              <h3>Subscription plans</h3>
+              <p>Current plans available to pharmacy owners</p>
+            </div>
+            <button class="text-btn" data-goto="plans">View all →</button>
+          </div>
+          <div id="overviewPlans" class="plan-list">
+            <p class="muted">Loading plans...</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="plansPage" class="page hidden">
+        <div class="section-heading">
+          <div>
+            <h2>Subscription Plans</h2>
+            <p>Create and manage your MediWeb pricing.</p>
+          </div>
+          <button id="addPlanBtn" class="primary-btn">+ Create new plan</button>
+        </div>
+
+        <div id="planMessage" class="notice hidden"></div>
+
+        <div id="planGrid" class="plans-grid">
+          <p class="muted">Loading subscription plans...</p>
+        </div>
+
+        <div id="planFormCard" class="panel hidden">
+          <div class="panel-heading">
+            <div>
+              <h3 id="formTitle">Create subscription plan</h3>
+              <p>Enter pricing and features below.</p>
+            </div>
+            <button id="closePlanForm" class="close-btn" type="button">✕</button>
+          </div>
+
+          <form id="planForm">
+            <input type="hidden" id="planId">
+
+            <label>Plan name</label>
+            <input id="planName" type="text" placeholder="e.g. Premium" required maxlength="80">
+
+            <label>Monthly price (₹)</label>
+            <input id="planPrice" type="number" min="1" step="1" placeholder="499" required>
+
+            <label>Features (one per line)</label>
+            <textarea id="planFeatures" rows="6" placeholder="Pharmacy website&#10;Medicine catalogue&#10;Priority support" required></textarea>
+
+            <div class="form-actions">
+              <button type="button" id="cancelPlanForm" class="secondary-btn">Cancel</button>
+              <button type="submit" id="savePlanBtn" class="primary-btn">Save plan</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+
+<section id="pharmaciesPage" class="page hidden">
+  <div class="section-heading">
+    <div>
+      <h2>Registered Pharmacies</h2>
+      <p>View and manage all pharmacy accounts on MediWeb.</p>
+    </div>
+    <button id="refreshPharmaciesBtn" class="primary-btn" type="button">
+      ↻ Refresh
+    </button>
+  </div>
+
+  <div id="pharmacyMessage" class="notice hidden"></div>
+
+  <div class="stats-grid pharmacy-stats">
+    <div class="stat-card">
+      <span>Total Pharmacies</span>
+      <h2 id="pharmacyTotal">0</h2>
+    </div>
+    <div class="stat-card">
+      <span>Active</span>
+      <h2 id="pharmacyActive" class="active-text">0</h2>
+    </div>
+    <div class="stat-card">
+      <span>Inactive</span>
+      <h2 id="pharmacyInactive">0</h2>
+    </div>
+  </div>
+
+  <div class="panel pharmacy-panel">
+    <div class="panel-heading">
+      <div>
+        <h3>All Pharmacies</h3>
+        <p>Search by pharmacy, owner, email or phone.</p>
+      </div>
+    </div>
+
+    <div class="pharmacy-toolbar">
+      <input
+        type="search"
+        id="pharmacySearch"
+        placeholder="Search pharmacies..."
+      >
+      <span id="pharmacyResultCount" class="muted">0 pharmacies</span>
+    </div>
+
+    <div class="table-wrapper">
+      <table class="pharmacy-table">
+        <thead>
+          <tr>
+            <th>Pharmacy</th>
+            <th>Owner</th>
+            <th>Contact</th>
+            <th>Registered</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="pharmacyTableBody">
+          <tr>
+            <td colspan="6" class="muted">Loading pharmacies...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="pharmacyDetailCard" class="panel hidden">
+    <div class="panel-heading">
+      <div>
+        <h3>Pharmacy Details</h3>
+        <p>Complete pharmacy and owner information.</p>
+      </div>
+      <button id="closePharmacyDetails" class="close-btn" type="button">
+        ✕
+      </button>
+    </div>
+    <div id="pharmacyDetailContent"></div>
+  </div>
+</section>
+
+
+
+<section id="ownersPage" class="page hidden">
+
+  <div class="section-heading">
+    <div>
+      <h2>Registered Owners</h2>
+      <p>View everyone who has registered on MediWeb.</p>
+    </div>
+
+    <button id="refreshOwnersBtn" class="primary-btn" type="button">
+      ↻ Refresh
+    </button>
+  </div>
+
+  <div id="ownersMessage" class="notice hidden"></div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <span>Total Registered Owners</span>
+      <h2 id="ownersTotal">0</h2>
+      <small>All owner accounts</small>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-heading">
+      <div>
+        <h3>All Registered Owners</h3>
+        <p>Owner details and associated pharmacy information.</p>
+      </div>
+    </div>
+
+    <div class="pharmacy-toolbar">
+      <input
+        type="search"
+        id="ownersSearch"
+        placeholder="Search owner, email or pharmacy..."
+      >
+      <span id="ownersResultCount" class="muted">0 owners</span>
+    </div>
+
+    <div class="table-wrapper">
+      <table class="pharmacy-table">
+        <thead>
+          <tr>
+            <th>Owner Name</th>
+            <th>Email</th>
+            <th>Pharmacy</th>
+            <th>Pharmacy Status</th>
+            <th>Registration Date</th>
+          </tr>
+        </thead>
+
+        <tbody id="ownersTableBody">
+          <tr>
+            <td colspan="5" class="muted">Loading owners...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</section>
+<section id="subscriptionsPage" class="page hidden">
+  <div class="section-heading">
+    <div>
+      <h2>Subscription Management</h2>
+      <p>Monitor and manage all pharmacy subscriptions.</p>
+    </div>
+    <button id="refreshSubscriptionsBtn" class="primary-btn" type="button">
+      ↻ Refresh
+    </button>
+  </div>
+
+  <div id="subscriptionMessage" class="notice hidden"></div>
+
+  <div class="stats-grid subscription-stats">
+    <div class="stat-card">
+      <span>Total Subscriptions</span>
+      <h2 id="subscriptionTotal">0</h2>
+    </div>
+
+    <div class="stat-card">
+      <span>Active</span>
+      <h2 id="subscriptionActive">0</h2>
+    </div>
+
+    <div class="stat-card">
+      <span>Trial</span>
+      <h2 id="subscriptionTrial">0</h2>
+    </div>
+
+    <div class="stat-card">
+      <span>Cancelled / Past Due</span>
+      <h2 id="subscriptionOther">0</h2>
+    </div>
+  </div>
+
+  <div class="panel subscription-panel">
+    <div class="panel-heading">
+      <div>
+        <h3>All Subscriptions</h3>
+        <p>Pharmacy, owner, plan and subscription status.</p>
+      </div>
+    </div>
+
+    <div class="subscription-toolbar">
+      <input
+        type="search"
+        id="subscriptionSearch"
+        placeholder="Search pharmacy, owner or plan..."
+      >
+      <span id="subscriptionResultCount" class="muted">0 subscriptions</span>
+    </div>
+
+    <div class="table-wrapper">
+      <table class="subscription-table">
+        <thead>
+          <tr>
+            <th>Pharmacy</th>
+            <th>Owner</th>
+            <th>Plan</th>
+            <th>Price</th>
+            <th>Start Date</th>
+            <th>Expiry Date</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+        <tbody id="subscriptionTableBody">
+          <tr>
+            <td colspan="8" class="muted">Loading subscriptions...</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
+
+      <footer>© 2026 MediWeb. All rights reserved.</footer>
+    </main>
+  </div>
+
+  <script src="admin.js"></script>
+</body>
+</html>
