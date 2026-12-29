@@ -915,9 +915,29 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
 
       try {
-        if (selectedBannerFile && bannerUploadStatus) {
-          bannerUploadStatus.textContent =
-            "Banner upload is temporarily unavailable. Other settings can still be saved.";
+        if (selectedBannerFile) {
+          if (bannerUploadStatus) {
+            bannerUploadStatus.textContent = "Uploading banner...";
+          }
+
+          const uploadForm = new FormData();
+          uploadForm.append("banner", selectedBannerFile);
+
+          const uploadResult = await api.upload(
+            "/pharmacy/website-banner",
+            uploadForm
+          );
+
+          if (!uploadResult.url) {
+            throw new Error("Banner uploaded but no image URL was returned.");
+          }
+
+          settings.hero_banner_url = uploadResult.url;
+          savedHeroBannerUrl = uploadResult.url;
+
+          if (bannerUploadStatus) {
+            bannerUploadStatus.textContent = "Banner uploaded successfully.";
+          }
         }
 
         await api.put("/pharmacy/website-settings", settings);
