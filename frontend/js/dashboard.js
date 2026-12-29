@@ -189,6 +189,21 @@ document.addEventListener("DOMContentLoaded", async () => {
       formatAccountDate(pharmacy.subscription_ends_at),
       "Not available"
     );
+
+    let trialRemaining = "Not applicable";
+    if (pharmacy.subscription_status === "trial") {
+      const expiryValue = pharmacy.subscription_ends_at || pharmacy.subscription_starts_at;
+      if (expiryValue) {
+        const expiry = new Date(expiryValue.replace(" ", "T") + (expiryValue.endsWith("Z") ? "" : "Z"));
+        if (!pharmacy.subscription_ends_at) expiry.setUTCDate(expiry.getUTCDate() + 7);
+        const days = Math.ceil((expiry.getTime() - Date.now()) / 86400000);
+        trialRemaining = days > 0 ? `${days} days left` : "Expired";
+      } else {
+        trialRemaining = "Not available";
+      }
+    }
+
+    setAccountValue("[data-account-trial-remaining]", trialRemaining, "Not available");
   };
 
   // LOAD PHARMACY PROFILE

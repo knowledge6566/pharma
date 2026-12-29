@@ -3,6 +3,31 @@ import { Hono } from "hono";
 
 const publicRoutes = new Hono();
 
+async function hasSubscriptionAccess(DB, pharmacyId) {
+  const subscription = await DB.prepare(`
+    SELECT status,
+      CASE
+        WHEN status = 'trial'
+          AND datetime(COALESCE(ends_at, datetime(starts_at, '+7 days'))) <= CURRENT_TIMESTAMP
+        THEN 1
+        WHEN status = 'active'
+          AND ends_at IS NOT NULL
+          AND datetime(ends_at) <= CURRENT_TIMESTAMP
+        THEN 1
+        ELSE 0
+      END AS is_expired
+    FROM subscriptions
+    WHERE pharmacy_id = ?
+    ORDER BY created_at DESC
+    LIMIT 1
+  `).bind(pharmacyId).first();
+
+  if (!subscription) return true;
+  if (["cancelled", "past_due"].includes(subscription.status)) return false;
+  if (["trial", "active"].includes(subscription.status) && Number(subscription.is_expired) === 1) return false;
+  return true;
+}
+
 function getValidVisitorId(value) {
   const id = String(value || "").trim();
   return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)
@@ -74,6 +99,13 @@ publicRoutes.get("/pharmacy/:slug", async (c) => {
         success: false,
         message: "Pharmacy website not found."
       }, 404);
+    }
+
+    if (await hasSubscriptionAccess(c.env.DB, pharmacy.id) === false) {
+      return c.json({
+        success: false,
+        message: "This pharmacy website is temporarily unavailable because its subscription has expired. Please contact the pharmacy owner."
+      }, 403);
     }
 
     const result = await c.env.DB.prepare(`
@@ -174,6 +206,13 @@ publicRoutes.post("/pharmacy/:slug/analytics", async (c) => {
         success: false,
         message: "Pharmacy website not found."
       }, 404);
+    }
+
+    if (await hasSubscriptionAccess(c.env.DB, pharmacy.id) === false) {
+      return c.json({
+        success: false,
+        message: "Subscription expired. Public analytics is unavailable."
+      }, 403);
     }
 
     if (productId) {

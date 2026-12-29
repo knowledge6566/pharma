@@ -1,4 +1,4 @@
-const API_BASE = "http://localhost:8787/api";
+const API_BASE = window.MEDIWEB_API_BASE || ((window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1") ? "http://localhost:8791/api" : "https://mediweb-api.shauryabolgerr.workers.dev/api");
 const TOKEN_KEY = "mediweb_admin_token";
 
 let adminToken = localStorage.getItem(TOKEN_KEY);
@@ -1449,6 +1449,7 @@ function renderSubscriptions() {
 
   table.innerHTML = filtered.map(s => {
     const status = s.status || "trial";
+    const displayStatus = s.effective_status || status;
 
     const formatDate = value => {
       if (!value) return "—";
@@ -1477,8 +1478,8 @@ function renderSubscriptions() {
         <td>${formatDate(s.starts_at)}</td>
         <td>${formatDate(s.ends_at)}</td>
         <td>
-          <span class="pharmacy-status ${status === "active" ? "active" : "inactive"}">
-            ${escapeHTML(status.replace("_", " ").toUpperCase())}
+          <span class="pharmacy-status ${displayStatus === "active" ? "active" : "inactive"}">
+            ${escapeHTML(displayStatus.replace("_", " ").toUpperCase())}
           </span>
         </td>
         <td>

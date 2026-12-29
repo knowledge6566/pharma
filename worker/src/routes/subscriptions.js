@@ -16,6 +16,16 @@ subscriptions.get("/", async (c) => {
         s.status,
         s.starts_at,
         s.ends_at,
+        CASE
+          WHEN s.status = 'trial'
+            AND datetime(COALESCE(s.ends_at, datetime(s.starts_at, '+7 days'))) <= CURRENT_TIMESTAMP
+          THEN 'expired'
+          WHEN s.status = 'active'
+            AND s.ends_at IS NOT NULL
+            AND datetime(s.ends_at) <= CURRENT_TIMESTAMP
+          THEN 'expired'
+          ELSE s.status
+        END AS effective_status,
         s.created_at,
         p.id AS pharmacy_id,
         p.name AS pharmacy_name,
@@ -70,9 +80,15 @@ subscriptions.patch("/:id/status", async (c) => {
     const result = await c.env.DB.prepare(`
       UPDATE subscriptions
       SET status = ?,
+          starts_at = CASE WHEN ? IN (?, ?) THEN CURRENT_TIMESTAMP ELSE starts_at END,
+          ends_at = CASE
+            WHEN ? = ? THEN datetime(CURRENT_TIMESTAMP, ?)
+            WHEN ? = ? THEN datetime(CURRENT_TIMESTAMP, ?)
+            ELSE ends_at
+          END,
           updated_at = CURRENT_TIMESTAMP
       WHERE id = ?
-    `).bind(status, c.req.param("id")).run();
+    `).bind(status, status, "active", "trial", status, "active", "+1 month", status, "trial", "+7 days", c.req.param("id")).run();
 
     if (!result.meta?.changes) {
       return c.json({

@@ -338,8 +338,8 @@ pharmacy.post("/", protect, async (c) => {
 
       c.env.DB.prepare(`
         INSERT INTO subscriptions
-        (id, pharmacy_id, plan_id, status, starts_at)
-        VALUES (?, ?, ?, 'trial', CURRENT_TIMESTAMP)
+        (id, pharmacy_id, plan_id, status, starts_at, ends_at)
+        VALUES (?, ?, ?, 'trial', CURRENT_TIMESTAMP, datetime(CURRENT_TIMESTAMP, '+7 days'))
       `).bind(subscriptionId, pharmacyId, planId)
     ]);
 
