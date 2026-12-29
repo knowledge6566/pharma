@@ -227,6 +227,11 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         fields.forEach(key => setValue(profileForm, key, pharmacy[key]));
 
+        if (pharmacy.logo_url && logoPreview && logoPreviewWrap) {
+          logoPreview.src = pharmacy.logo_url;
+          logoPreviewWrap.hidden = false;
+        }
+
         loadAccountPharmacy(pharmacy);
 
         isNewPharmacy = false;
@@ -267,6 +272,45 @@ document.addEventListener("DOMContentLoaded", async () => {
     }
   };
 
+  // PHARMACY LOGO UPLOAD + PREVIEW
+  const logoFileInput = profileForm?.querySelector("[data-logo-file]");
+  const logoUrlInput = profileForm?.querySelector('[name="logo_url"]');
+  const logoPreviewWrap = profileForm?.querySelector("[data-logo-preview-wrap]");
+  const logoPreview = profileForm?.querySelector("[data-logo-preview]");
+  const logoUploadStatus = profileForm?.querySelector("[data-logo-upload-status]");
+  let logoPreviewObjectUrl = null;
+
+  if (logoFileInput) {
+    logoFileInput.addEventListener("change", () => {
+      const file = logoFileInput.files?.[0];
+
+      if (logoPreviewObjectUrl) {
+        URL.revokeObjectURL(logoPreviewObjectUrl);
+        logoPreviewObjectUrl = null;
+      }
+
+      if (!file) return;
+
+      if (
+        !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+        file.size <= 0 ||
+        file.size > 5 * 1024 * 1024
+      ) {
+        logoFileInput.value = "";
+        if (logoUploadStatus) {
+          logoUploadStatus.textContent = "Choose JPG, PNG or WebP image up to 5 MB.";
+        }
+        return;
+      }
+
+      logoPreviewObjectUrl = URL.createObjectURL(file);
+
+      if (logoPreview) logoPreview.src = logoPreviewObjectUrl;
+      if (logoPreviewWrap) logoPreviewWrap.hidden = false;
+      if (logoUploadStatus) logoUploadStatus.textContent = `Selected: ${file.name}`;
+    });
+  }
+
   // SAVE PHARMACY PROFILE
   profileForm?.addEventListener("submit", async event => {
     event.preventDefault();
@@ -283,7 +327,32 @@ document.addEventListener("DOMContentLoaded", async () => {
     try {
       let result;
 
+      const selectedLogoFile = logoFileInput?.files?.[0];
+
+      const uploadSelectedLogo = async () => {
+        if (!selectedLogoFile) return;
+
+        if (logoUploadStatus) logoUploadStatus.textContent = "Uploading logo...";
+
+        const uploadForm = new FormData();
+        uploadForm.append("logo", selectedLogoFile);
+
+        const uploadResult = await api.upload("/pharmacy/logo-upload", uploadForm);
+
+        if (!uploadResult.url) {
+          throw new Error("Logo uploaded but no image URL was returned.");
+        }
+
+        data.logo_url = uploadResult.url;
+        if (logoUrlInput) logoUrlInput.value = uploadResult.url;
+        if (logoPreview) logoPreview.src = uploadResult.url;
+        if (logoPreviewWrap) logoPreviewWrap.hidden = false;
+        if (logoUploadStatus) logoUploadStatus.textContent = "Logo uploaded successfully.";
+        logoFileInput.value = "";
+      };
+
       if (isNewPharmacy) {
+        // Create the pharmacy first because logo upload requires an existing pharmacy.
         result = await api.post("/pharmacy", data);
 
         isNewPharmacy = false;
@@ -293,12 +362,21 @@ document.addEventListener("DOMContentLoaded", async () => {
         planSelect.disabled = true;
         planSelect.required = false;
 
+        if (selectedLogoFile) {
+          await uploadSelectedLogo();
+          await api.put("/pharmacy/me", data);
+        }
+
         setMessage(
           profileForm,
           `${result.message} Plan: ${result.subscription?.plan_name || ""} (₹${result.subscription?.monthly_price || ""}/month).`,
           "success"
         );
       } else {
+        if (selectedLogoFile) {
+          await uploadSelectedLogo();
+        }
+
         result = await api.put("/pharmacy/me", data);
         setMessage(
           profileForm,

@@ -1,7 +1,11 @@
 
 // Shared MediWeb API helper
 const API_BASE =
-  window.MEDIWEB_API_BASE || "https://mediweb-api.shauryabolgerr.workers.dev/api";
+  window.MEDIWEB_API_BASE ||
+  ((window.location.hostname === "localhost" ||
+    window.location.hostname === "127.0.0.1")
+    ? "http://localhost:8791/api"
+    : "https://mediweb-api.shauryabolgerr.workers.dev/api");
 
 const api = {
   async request(path, options = {}) {

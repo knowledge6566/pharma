@@ -158,9 +158,14 @@
             </summary>
             <div class="form-grid">
               <div class="form-field full-width">
-                <label>Pharmacy logo URL</label>
-                <input name="logo_url" type="url" placeholder="https://example.com/logo.png">
-                <small>Use a publicly accessible image URL.</small>
+                <label>Pharmacy Logo</label>
+                <input name="logo_url" type="hidden">
+                <input data-logo-file type="file" accept="image/jpeg,image/png,image/webp">
+                <small>Upload JPG, PNG or WebP logo (maximum 5 MB).</small>
+                <div data-logo-preview-wrap hidden>
+                  <img data-logo-preview alt="Pharmacy logo preview" style="width:110px;height:110px;object-fit:contain;border:1px solid #ddd;border-radius:10px;padding:6px;">
+                </div>
+                <small data-logo-upload-status aria-live="polite"></small>
               </div>
               <div class="form-field full-width">
                 <label>Full pharmacy address</label>

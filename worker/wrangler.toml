@@ -1,0 +1,14 @@
+
+name = "mediweb-api"
+main = "src/index.js"
+compatibility_date = "2026-12-25"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mediweb-db"
+database_id = "6539df7e-92ae-4f6c-8e87-698328597d4d"
+
+
+[vars]
+IMAGEKIT_PUBLIC_KEY = "public_btaAaTZU5UgMde9iejIuCXBs9SU"
+IMAGEKIT_URL_ENDPOINT = "https://ik.imagekit.io/lhftjrikn"
