@@ -248,6 +248,8 @@ document.addEventListener("DOMContentLoaded", async () => {
         }
 
         loadAccountPharmacy(pharmacy);
+        await loadPaymentPlans();
+        await loadPaymentHistory();
 
         isNewPharmacy = false;
 
@@ -286,6 +288,231 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
     }
   };
+
+  // RAZORPAY SUBSCRIPTION PAYMENT
+  const paymentControls = $("[data-payment-controls]");
+  const paymentPlanSelect = $("[data-payment-plan]");
+  const paySubscriptionButton = $("[data-pay-subscription]");
+  const paymentMessage = $("[data-payment-message]");
+
+  const setPaymentMessage = (message, type = "") => {
+    if (!paymentMessage) return;
+    paymentMessage.textContent = message;
+    paymentMessage.className = `form-message ${type}`;
+  };
+
+  const loadPaymentPlans = async () => {
+    if (!paymentPlanSelect) return;
+
+    try {
+      const { plans } = await api.get("/plans");
+
+      if (!plans?.length) {
+        throw new Error("No subscription plans are currently available.");
+      }
+
+      paymentPlanSelect.innerHTML = `
+        <option value="">Select a plan</option>
+        ${plans.map(plan => `
+          <option value="${escapeHtml(plan.id)}">
+            ${escapeHtml(plan.name)} - ₹${Number(plan.monthly_price).toLocaleString("en-IN")}/month
+          </option>
+        `).join("")}
+      `;
+
+      paymentControls.hidden = false;
+    } catch (error) {
+      paymentPlanSelect.innerHTML = '<option value="">Unable to load plans</option>';
+      setPaymentMessage(error.message, "error");
+    }
+  };
+
+  // LOAD OWNER SUBSCRIPTION PAYMENT HISTORY
+  const paymentHistoryContainer = $("[data-payment-history]");
+
+  const loadPaymentHistory = async () => {
+    if (!paymentHistoryContainer) return;
+
+    paymentHistoryContainer.innerHTML =
+      '<p class="muted">Loading payment history...</p>';
+
+    try {
+      const result = await api.get("/payments/history");
+      const payments = result.payments || [];
+
+      if (!payments.length) {
+        paymentHistoryContainer.innerHTML =
+          '<p class="muted payment-history-empty">No subscription payments found yet.</p>';
+        return;
+      }
+
+      const statusLabels = {
+        paid: "Success",
+        created: "Pending",
+        failed: "Failed"
+      };
+
+      paymentHistoryContainer.innerHTML = `
+        <div class="payment-history-list">
+          ${payments.map(payment => {
+            const status = ["paid", "created", "failed"].includes(payment.status)
+              ? payment.status
+              : "pending";
+            const amount = (Number(payment.amount_paise || 0) / 100)
+              .toLocaleString("en-IN", {
+                style: "currency",
+                currency: payment.currency || "INR",
+                maximumFractionDigits: 2
+              });
+            const date = payment.created_at
+              ? new Date(payment.created_at.replace(" ", "T") + "Z")
+                  .toLocaleString("en-IN", {
+                    day: "2-digit",
+                    month: "short",
+                    year: "numeric",
+                    hour: "2-digit",
+                    minute: "2-digit"
+                  })
+              : "Date unavailable";
+
+            return `
+              <div class="payment-history-item">
+                <div class="payment-history-main">
+                  <strong>${escapeHtml(payment.plan_name || "Subscription plan")}</strong>
+                  <small>${escapeHtml(date)}</small>
+                  <small>Order ID: ${escapeHtml(payment.razorpay_order_id || "—")}</small>
+                  ${payment.razorpay_payment_id
+                    ? `<small>Payment ID: ${escapeHtml(payment.razorpay_payment_id)}</small>`
+                    : ""}
+                </div>
+                <div class="payment-history-meta">
+                  <strong>${escapeHtml(amount)}</strong>
+                  <span class="payment-status ${status}">
+                    ${statusLabels[status] || "Pending"}
+                  </span>
+                </div>
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `;
+    } catch (error) {
+      paymentHistoryContainer.innerHTML =
+        `<p class="form-message error">${escapeHtml(error.message || "Unable to load payment history.")}</p>`;
+    }
+  };
+
+  paySubscriptionButton?.addEventListener("click", async () => {
+    const planId = paymentPlanSelect?.value;
+
+    if (!planId) {
+      setPaymentMessage("Please select a subscription plan.", "error");
+      return;
+    }
+
+    if (typeof window.Razorpay !== "function") {
+      setPaymentMessage("Razorpay Checkout could not be loaded. Please refresh the page.", "error");
+      return;
+    }
+
+    paySubscriptionButton.disabled = true;
+    setPaymentMessage("Creating secure payment order...");
+
+    try {
+      const order = await api.post("/payments/create-order", {
+        plan_id: planId
+      });
+
+      if (!order?.order_id || !order?.key_id) {
+        throw new Error("Unable to initialize Razorpay payment.");
+      }
+
+      const checkout = new window.Razorpay({
+        key: order.key_id,
+        amount: order.amount,
+        currency: order.currency,
+        name: "MediWeb",
+        description: `${order.plan_name} subscription`,
+        order_id: order.order_id,
+        prefill: {
+          name: user?.name || "",
+          email: user?.email || ""
+        },
+        theme: {
+          color: "#13866c"
+        },
+        handler: async response => {
+          setPaymentMessage("Payment received. Verifying with Razorpay...");
+
+          try {
+            const verification = await api.post("/payments/verify", response);
+
+            if (!verification.success) {
+              throw new Error(verification.message || "Payment verification failed.");
+            }
+
+            const result = await api.get("/pharmacy/me");
+
+            if (!result.pharmacy) {
+              throw new Error("Payment verified, but pharmacy details could not be refreshed.");
+            }
+
+            loadAccountPharmacy(result.pharmacy);
+            await loadPaymentHistory();
+            setPaymentMessage(
+              "Payment verified! Your subscription is now active.",
+              "success"
+            );
+          } catch (error) {
+            setPaymentMessage(
+              `Payment verification needs attention: ${error.message}`,
+              "error"
+            );
+          } finally {
+            paySubscriptionButton.disabled = false;
+          }
+        },
+        modal: {
+          ondismiss: () => {
+            paySubscriptionButton.disabled = false;
+            setPaymentMessage("Payment window closed. No success has been confirmed.");
+          }
+        }
+      });
+
+      checkout.on("payment.failed", async response => {
+        const error = response.error || {};
+        const description = error.description || "Payment failed. Please try again.";
+        const orderId = error.metadata?.order_id;
+        const paymentId = error.metadata?.payment_id;
+
+        if (orderId && paymentId) {
+          try {
+            const result = await api.post("/payments/mark-failed", {
+              razorpay_order_id: orderId,
+              razorpay_payment_id: paymentId
+            });
+
+            if (result.success) {
+              await loadPaymentHistory();
+            }
+          } catch (trackingError) {
+            console.error("Failed payment tracking error:", trackingError);
+          }
+        }
+
+        setPaymentMessage(description, "error");
+        paySubscriptionButton.disabled = false;
+      });
+
+      setPaymentMessage("Complete your payment in the Razorpay window.");
+      checkout.open();
+
+    } catch (error) {
+      setPaymentMessage(error.message, "error");
+      paySubscriptionButton.disabled = false;
+    }
+  });
 
   // PHARMACY LOGO UPLOAD + PREVIEW
   const logoFileInput = profileForm?.querySelector("[data-logo-file]");

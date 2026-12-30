@@ -1602,3 +1602,136 @@
     font-size: 10px;
   }
 }
+
+
+/* RAZORPAY SUBSCRIPTION PAYMENT */
+.subscription-payment-controls {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+  padding-top: 18px;
+  border-top: 1px solid #edf1ef;
+}
+
+.subscription-payment-controls[hidden] {
+  display: none;
+}
+
+.subscription-payment-controls label {
+  color: var(--dash-text);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.subscription-payment-controls select {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 12px;
+  border: 1px solid var(--dash-border, #e5e7eb);
+  border-radius: 9px;
+  background: #fff;
+  color: var(--dash-text);
+  font: inherit;
+  font-size: 13px;
+}
+
+.subscription-payment-controls button {
+  width: 100%;
+  justify-content: center;
+}
+
+.subscription-payment-controls .form-message {
+  margin: 0;
+  font-size: 12px;
+}
+
+.subscription-payment-note {
+  color: var(--dash-muted);
+  font-size: 11px;
+}
+
+/* PAYMENT HISTORY */
+.payment-history-card {
+  grid-column: 1 / -1;
+}
+
+.payment-history-list {
+  display: grid;
+  margin-top: 16px;
+}
+
+.payment-history-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 16px 0;
+  border-bottom: 1px solid var(--dash-border, #e5e7eb);
+}
+
+.payment-history-item:last-child {
+  border-bottom: 0;
+}
+
+.payment-history-main,
+.payment-history-meta {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+}
+
+.payment-history-main strong,
+.payment-history-meta strong {
+  color: var(--dash-text);
+  font-size: 13px;
+}
+
+.payment-history-main small {
+  color: var(--dash-muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.payment-history-meta {
+  justify-items: end;
+  flex-shrink: 0;
+}
+
+.payment-status {
+  display: inline-block;
+  padding: 4px 9px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.payment-status.paid {
+  color: #087443;
+  background: #e7f7ee;
+}
+
+.payment-status.created {
+  color: #946200;
+  background: #fff5d9;
+}
+
+.payment-status.failed {
+  color: #b42318;
+  background: #feeceb;
+}
+
+.payment-history-empty {
+  margin-top: 16px;
+  font-size: 13px;
+}
+
+@media (max-width: 600px) {
+  .payment-history-item {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .payment-history-meta strong {
+    font-size: 12px;
+  }
+}

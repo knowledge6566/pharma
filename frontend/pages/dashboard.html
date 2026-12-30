@@ -10,8 +10,9 @@
   <link rel="stylesheet" href="../css/main.css">
   <link rel="stylesheet" href="../css/dashboard.css?v=20261228-analytics1">
 
-  <script defer src="../js/api.js?v=20261229-api1"></script>
-  <script defer src="../js/dashboard.js?v=20261229-banner1"></script>
+  <script defer src="../js/api.js?v=20261230-razorpay1"></script>
+  <script defer src="https://checkout.razorpay.com/v1/checkout.js"></script>
+  <script defer src="../js/dashboard.js?v=20261230-razorpay1"></script>
 </head>
 
 <body class="dashboard-body">
@@ -574,6 +575,33 @@
             <div><small>Start date</small><strong data-account-start-date>—</strong></div>
             <div><small>End date</small><strong data-account-end-date>—</strong></div>
             <div><small>Trial remaining</small><strong data-account-trial-remaining>—</strong></div>
+          </div>
+
+          <div class="subscription-payment-controls" data-payment-controls hidden>
+            <label for="subscription-plan-select">Choose a plan</label>
+            <select id="subscription-plan-select" data-payment-plan>
+              <option value="">Loading plans...</option>
+            </select>
+            <button type="button" class="button button-primary" data-pay-subscription>
+              Pay Now / Renew Subscription
+            </button>
+            <p class="form-message" data-payment-message aria-live="polite"></p>
+            <small class="subscription-payment-note">
+              Secure payment powered by Razorpay.
+            </small>
+          </div>
+        </article>
+
+        <article class="panel-card payment-history-card">
+          <div class="account-card-heading">
+            <span class="account-icon">₹</span>
+            <div>
+              <h3>Payment History</h3>
+              <p>Your MediWeb subscription transactions</p>
+            </div>
+          </div>
+          <div data-payment-history aria-live="polite">
+            <p class="muted">Loading payment history...</p>
           </div>
         </article>
       </div>

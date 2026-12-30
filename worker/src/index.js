@@ -13,6 +13,8 @@ import analytics from "./routes/analytics.js";
 
 import { protect } from "./middleware/auth.js";
 import adminOwners from "./routes/adminOwners.js";
+import payments from "./routes/payments.js";
+import razorpayWebhook from "./routes/razorpayWebhook.js";
 
 const app = new Hono();
 
@@ -73,6 +75,10 @@ app.route("/api/admin/pharmacies", adminPharmacies);
 app.route("/api/admin/subscriptions", subscriptions);
 // Admin registered owners
 app.route("/api/admin/owners", adminOwners);
+
+// Razorpay payments
+app.route("/api/razorpay/webhook", razorpayWebhook);
+app.route("/api/payments", payments);
 
 // Protected test route
 app.get("/api/protected", protect, (c) =>
