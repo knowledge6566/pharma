@@ -30,3 +30,42 @@
     transition: none;
   }
 }
+
+/* 7-day free trial homepage banner */
+.free-trial-banner {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 18px;
+  padding: 10px 16px;
+  border: 1px solid #bce5d5;
+  border-radius: 30px;
+  background: linear-gradient(135deg, #e8f8f0, #f1fbf7);
+  color: #187653;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .4px;
+  box-shadow: 0 5px 16px rgba(24, 118, 83, .08);
+}
+
+.free-trial-banner > span {
+  font-size: 17px;
+}
+
+.free-trial-banner small {
+  color: #527c6b;
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+
+@media (max-width: 600px) {
+  .free-trial-banner {
+    font-size: 11px;
+    padding: 9px 12px;
+  }
+  .free-trial-banner small {
+    font-size: 10px;
+  }
+}
