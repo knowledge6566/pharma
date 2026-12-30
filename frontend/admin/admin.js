@@ -35,7 +35,7 @@ async function apiRequest(endpoint, options = {}) {
 
 // LOGIN
 
-$("loginForm").addEventListener("submit", async (event) => {
+$("loginBtn").addEventListener("click", async (event) => {
   event.preventDefault();
 
   const button = $("loginBtn");
@@ -123,7 +123,7 @@ $("logoutBtn").addEventListener("click", logout);
 // NAVIGATION
 
 function openPage(page) {
-  const validPages = ["overview", "plans", "pharmacies", "subscriptions", "owners", "payments"];
+  const validPages = ["overview", "plans", "pharmacies", "subscriptions", "owners", "payments", "complaints"];
 
   if (!validPages.includes(page)) return;
 
@@ -143,7 +143,8 @@ function openPage(page) {
   pharmacies: "Pharmacies",
   subscriptions: "Subscriptions",
   owners: "Registered Owners",
-  payments: "Payments"
+  payments: "Payments",
+  complaints: "Support Complaints"
 };
   $("pageTitle").textContent = titles[page];
   $("breadcrumb").textContent = titles[page];
@@ -153,6 +154,7 @@ if (page === "pharmacies") loadPharmacies();
 if (page === "subscriptions") loadSubscriptions();
 if (page === "owners") loadRegisteredOwners();
 if (page === "payments") loadPayments();
+if (page === "complaints") loadComplaints();
 }
 
 document.querySelectorAll(".nav-item").forEach((button) => {
@@ -689,696 +691,6 @@ $("refreshPharmaciesBtn").addEventListener("click", () => {
 
 
 // ==========================================
-// PHARMACY MANAGEMENT
-// ==========================================
-
-async function loadPharmacies(search = "") {
-  const table = $("pharmacyTableBody");
-
-  table.innerHTML = `
-    <tr><td colspan="6" class="muted">Loading pharmacies...</td></tr>
-  `;
-
-  try {
-    const endpoint = search
-      ? `/admin/pharmacies?search=${encodeURIComponent(search)}`
-      : "/admin/pharmacies";
-
-    const result = await apiRequest(endpoint);
-
-    allPharmacies = result.pharmacies || [];
-
-    renderPharmacies();
-    updatePharmacyStats();
-
-  } catch (error) {
-    table.innerHTML = `
-      <tr><td colspan="6" class="muted">${escapeHTML(error.message)}</td></tr>
-    `;
-    showPharmacyMessage(error.message, true);
-  }
-}
-
-function updatePharmacyStats() {
-  const total = allPharmacies.length;
-  const active = allPharmacies.filter(
-    pharmacy => Number(pharmacy.is_active) === 1
-  ).length;
-
-  $("pharmacyTotal").textContent = total;
-  $("pharmacyActive").textContent = active;
-  $("pharmacyInactive").textContent = total - active;
-  $("pharmacyResultCount").textContent =
-    `${total} ${total === 1 ? "pharmacy" : "pharmacies"}`;
-
-  $("totalPharmacies").textContent = total;
-}
-
-function renderPharmacies() {
-  const table = $("pharmacyTableBody");
-
-  if (!allPharmacies.length) {
-    table.innerHTML = `
-      <tr>
-        <td colspan="6" class="muted">No pharmacies found.</td>
-      </tr>
-    `;
-    return;
-  }
-
-  table.innerHTML = allPharmacies.map(pharmacy => {
-    const active = Number(pharmacy.is_active) === 1;
-
-    const date = pharmacy.created_at
-      ? new Date(pharmacy.created_at.replace(" ", "T") + "Z")
-          .toLocaleDateString("en-IN")
-      : "—";
-
-    return `
-      <tr>
-        <td>
-          <strong>${escapeHTML(pharmacy.name)}</strong>
-          <small class="pharmacy-slug">/${escapeHTML(pharmacy.slug)}</small>
-        </td>
-        <td>
-          ${escapeHTML(pharmacy.owner_name)}
-          <small class="pharmacy-slug">${escapeHTML(pharmacy.owner_email)}</small>
-        </td>
-        <td>${escapeHTML(pharmacy.phone || "—")}</td>
-        <td>${escapeHTML(date)}</td>
-        <td>
-          <span class="pharmacy-status ${active ? "active" : "inactive"}">
-            ${active ? "Active" : "Inactive"}
-          </span>
-        </td>
-        <td>
-          <div class="pharmacy-actions">
-            <button type="button" class="secondary-btn"
-              data-view-pharmacy="${escapeHTML(pharmacy.id)}">
-              View
-            </button>
-            <button type="button" class="${active ? "danger-btn" : "primary-btn"}"
-              data-toggle-pharmacy="${escapeHTML(pharmacy.id)}">
-              ${active ? "Deactivate" : "Activate"}
-            </button>
-          </div>
-        </td>
-      </tr>
-    `;
-  }).join("");
-
-  table.querySelectorAll("[data-view-pharmacy]").forEach(button => {
-    button.addEventListener("click", () => {
-      viewPharmacy(button.dataset.viewPharmacy);
-    });
-  });
-
-  table.querySelectorAll("[data-toggle-pharmacy]").forEach(button => {
-    button.addEventListener("click", () => {
-      togglePharmacy(button.dataset.togglePharmacy);
-    });
-  });
-}
-
-async function viewPharmacy(id) {
-  try {
-    const result = await apiRequest(
-      `/admin/pharmacies/${encodeURIComponent(id)}`
-    );
-
-    const p = result.pharmacy;
-
-    $("pharmacyDetailContent").innerHTML = `
-      <div class="pharmacy-detail-grid">
-        <div>
-          <small>Pharmacy Name</small>
-          <strong>${escapeHTML(p.name)}</strong>
-        </div>
-        <div>
-          <small>Website Slug</small>
-          <strong>/${escapeHTML(p.slug)}</strong>
-        </div>
-        <div>
-          <small>Owner Name</small>
-          <strong>${escapeHTML(p.owner_name)}</strong>
-        </div>
-        <div>
-          <small>Owner Email</small>
-          <strong>${escapeHTML(p.owner_email)}</strong>
-        </div>
-        <div>
-          <small>Phone</small>
-          <strong>${escapeHTML(p.phone || "Not provided")}</strong>
-        </div>
-        <div>
-          <small>Address</small>
-          <strong>${escapeHTML(p.address || "Not provided")}</strong>
-        </div>
-        <div>
-          <small>Description</small>
-          <strong>${escapeHTML(p.description || "Not provided")}</strong>
-        </div>
-        <div>
-          <small>Status</small>
-          <strong>${Number(p.is_active) === 1 ? "Active" : "Inactive"}</strong>
-        </div>
-      </div>
-    `;
-
-    $("pharmacyDetailCard").classList.remove("hidden");
-    $("pharmacyDetailCard").scrollIntoView({ behavior: "smooth" });
-
-  } catch (error) {
-    showPharmacyMessage(error.message, true);
-  }
-}
-
-async function togglePharmacy(id) {
-  const pharmacy = allPharmacies.find(item => item.id === id);
-
-  if (!pharmacy) return;
-
-  const active = Number(pharmacy.is_active) === 1;
-  const action = active ? "deactivate" : "activate";
-
-  if (!confirm(`Are you sure you want to ${action} ${pharmacy.name}?`)) {
-    return;
-  }
-
-  try {
-    await apiRequest(
-      `/admin/pharmacies/${encodeURIComponent(id)}/status`,
-      {
-        method: "PATCH",
-        body: JSON.stringify({ is_active: !active })
-      }
-    );
-
-    showPharmacyMessage(`Pharmacy ${action}d successfully.`);
-    await loadPharmacies($("pharmacySearch").value.trim());
-
-  } catch (error) {
-    showPharmacyMessage(error.message, true);
-  }
-}
-
-function showPharmacyMessage(message, isError = false) {
-  const element = $("pharmacyMessage");
-
-  element.textContent = message;
-  element.classList.remove("hidden");
-
-  element.style.background = isError ? "#fff0ed" : "#e7f8ef";
-  element.style.color = isError ? "#c24132" : "#168553";
-
-  window.clearTimeout(showPharmacyMessage.timer);
-
-  showPharmacyMessage.timer = window.setTimeout(() => {
-    element.classList.add("hidden");
-  }, 4000);
-}
-
-// PHARMACY SEARCH
-
-$("pharmacySearch").addEventListener("input", () => {
-  window.clearTimeout(pharmacySearchTimer);
-
-  pharmacySearchTimer = window.setTimeout(() => {
-    loadPharmacies($("pharmacySearch").value.trim());
-  }, 350);
-});
-
-// REFRESH
-
-$("refreshPharmaciesBtn").addEventListener("click", () => {
-  loadPharmacies($("pharmacySearch").value.trim());
-});
-
-// CLOSE DETAILS
-
-
-
-
-// ==========================================
-// PHARMACY MANAGEMENT
-// ==========================================
-
-async function loadPharmacies(search = "") {
-  const table = $("pharmacyTableBody");
-
-  table.innerHTML = `
-    <tr><td colspan="6" class="muted">Loading pharmacies...</td></tr>
-  `;
-
-  try {
-    const endpoint = search
-      ? `/admin/pharmacies?search=${encodeURIComponent(search)}`
-      : "/admin/pharmacies";
-
-    const result = await apiRequest(endpoint);
-
-    allPharmacies = result.pharmacies || [];
-
-    renderPharmacies();
-    updatePharmacyStats();
-
-  } catch (error) {
-    table.innerHTML = `
-      <tr><td colspan="6" class="muted">${escapeHTML(error.message)}</td></tr>
-    `;
-    showPharmacyMessage(error.message, true);
-  }
-}
-
-function updatePharmacyStats() {
-  const total = allPharmacies.length;
-  const active = allPharmacies.filter(
-    pharmacy => Number(pharmacy.is_active) === 1
-  ).length;
-
-  $("pharmacyTotal").textContent = total;
-  $("pharmacyActive").textContent = active;
-  $("pharmacyInactive").textContent = total - active;
-  $("pharmacyResultCount").textContent =
-    `${total} ${total === 1 ? "pharmacy" : "pharmacies"}`;
-
-  $("totalPharmacies").textContent = total;
-}
-
-function renderPharmacies() {
-  const table = $("pharmacyTableBody");
-
-  if (!allPharmacies.length) {
-    table.innerHTML = `
-      <tr>
-        <td colspan="6" class="muted">No pharmacies found.</td>
-      </tr>
-    `;
-    return;
-  }
-
-  table.innerHTML = allPharmacies.map(pharmacy => {
-    const active = Number(pharmacy.is_active) === 1;
-
-    const date = pharmacy.created_at
-      ? new Date(pharmacy.created_at.replace(" ", "T") + "Z")
-          .toLocaleDateString("en-IN")
-      : "—";
-
-    return `
-      <tr>
-        <td>
-          <strong>${escapeHTML(pharmacy.name)}</strong>
-          <small class="pharmacy-slug">/${escapeHTML(pharmacy.slug)}</small>
-        </td>
-        <td>
-          ${escapeHTML(pharmacy.owner_name)}
-          <small class="pharmacy-slug">${escapeHTML(pharmacy.owner_email)}</small>
-        </td>
-        <td>${escapeHTML(pharmacy.phone || "—")}</td>
-        <td>${escapeHTML(date)}</td>
-        <td>
-          <span class="pharmacy-status ${active ? "active" : "inactive"}">
-            ${active ? "Active" : "Inactive"}
-          </span>
-        </td>
-        <td>
-          <div class="pharmacy-actions">
-            <button type="button" class="secondary-btn"
-              data-view-pharmacy="${escapeHTML(pharmacy.id)}">
-              View
-            </button>
-            <button type="button" class="${active ? "danger-btn" : "primary-btn"}"
-              data-toggle-pharmacy="${escapeHTML(pharmacy.id)}">
-              ${active ? "Deactivate" : "Activate"}
-            </button>
-          </div>
-        </td>
-      </tr>
-    `;
-  }).join("");
-
-  table.querySelectorAll("[data-view-pharmacy]").forEach(button => {
-    button.addEventListener("click", () => {
-      viewPharmacy(button.dataset.viewPharmacy);
-    });
-  });
-
-  table.querySelectorAll("[data-toggle-pharmacy]").forEach(button => {
-    button.addEventListener("click", () => {
-      togglePharmacy(button.dataset.togglePharmacy);
-    });
-  });
-}
-
-async function viewPharmacy(id) {
-  try {
-    const result = await apiRequest(
-      `/admin/pharmacies/${encodeURIComponent(id)}`
-    );
-
-    const p = result.pharmacy;
-
-    $("pharmacyDetailContent").innerHTML = `
-      <div class="pharmacy-detail-grid">
-        <div>
-          <small>Pharmacy Name</small>
-          <strong>${escapeHTML(p.name)}</strong>
-        </div>
-        <div>
-          <small>Website Slug</small>
-          <strong>/${escapeHTML(p.slug)}</strong>
-        </div>
-        <div>
-          <small>Owner Name</small>
-          <strong>${escapeHTML(p.owner_name)}</strong>
-        </div>
-        <div>
-          <small>Owner Email</small>
-          <strong>${escapeHTML(p.owner_email)}</strong>
-        </div>
-        <div>
-          <small>Phone</small>
-          <strong>${escapeHTML(p.phone || "Not provided")}</strong>
-        </div>
-        <div>
-          <small>Address</small>
-          <strong>${escapeHTML(p.address || "Not provided")}</strong>
-        </div>
-        <div>
-          <small>Description</small>
-          <strong>${escapeHTML(p.description || "Not provided")}</strong>
-        </div>
-        <div>
-          <small>Status</small>
-          <strong>${Number(p.is_active) === 1 ? "Active" : "Inactive"}</strong>
-        </div>
-      </div>
-    `;
-
-    $("pharmacyDetailCard").classList.remove("hidden");
-    $("pharmacyDetailCard").scrollIntoView({ behavior: "smooth" });
-
-  } catch (error) {
-    showPharmacyMessage(error.message, true);
-  }
-}
-
-async function togglePharmacy(id) {
-  const pharmacy = allPharmacies.find(item => item.id === id);
-
-  if (!pharmacy) return;
-
-  const active = Number(pharmacy.is_active) === 1;
-  const action = active ? "deactivate" : "activate";
-
-  if (!confirm(`Are you sure you want to ${action} ${pharmacy.name}?`)) {
-    return;
-  }
-
-  try {
-    await apiRequest(
-      `/admin/pharmacies/${encodeURIComponent(id)}/status`,
-      {
-        method: "PATCH",
-        body: JSON.stringify({ is_active: !active })
-      }
-    );
-
-    showPharmacyMessage(`Pharmacy ${action}d successfully.`);
-    await loadPharmacies($("pharmacySearch").value.trim());
-
-  } catch (error) {
-    showPharmacyMessage(error.message, true);
-  }
-}
-
-function showPharmacyMessage(message, isError = false) {
-  const element = $("pharmacyMessage");
-
-  element.textContent = message;
-  element.classList.remove("hidden");
-
-  element.style.background = isError ? "#fff0ed" : "#e7f8ef";
-  element.style.color = isError ? "#c24132" : "#168553";
-
-  window.clearTimeout(showPharmacyMessage.timer);
-
-  showPharmacyMessage.timer = window.setTimeout(() => {
-    element.classList.add("hidden");
-  }, 4000);
-}
-
-// PHARMACY SEARCH
-
-$("pharmacySearch").addEventListener("input", () => {
-  window.clearTimeout(pharmacySearchTimer);
-
-  pharmacySearchTimer = window.setTimeout(() => {
-    loadPharmacies($("pharmacySearch").value.trim());
-  }, 350);
-});
-
-// REFRESH
-
-$("refreshPharmaciesBtn").addEventListener("click", () => {
-  loadPharmacies($("pharmacySearch").value.trim());
-});
-
-// CLOSE DETAILS
-// ==========================================
-// PHARMACY MANAGEMENT
-// ==========================================
-
-async function loadPharmacies(search = "") {
-  const table = $("pharmacyTableBody");
-
-  table.innerHTML = `
-    <tr><td colspan="6" class="muted">Loading pharmacies...</td></tr>
-  `;
-
-  try {
-    const endpoint = search
-      ? `/admin/pharmacies?search=${encodeURIComponent(search)}`
-      : "/admin/pharmacies";
-
-    const result = await apiRequest(endpoint);
-
-    allPharmacies = result.pharmacies || [];
-
-    renderPharmacies();
-    updatePharmacyStats();
-
-  } catch (error) {
-    table.innerHTML = `
-      <tr><td colspan="6" class="muted">${escapeHTML(error.message)}</td></tr>
-    `;
-    showPharmacyMessage(error.message, true);
-  }
-}
-
-function updatePharmacyStats() {
-  const total = allPharmacies.length;
-  const active = allPharmacies.filter(
-    pharmacy => Number(pharmacy.is_active) === 1
-  ).length;
-
-  $("pharmacyTotal").textContent = total;
-  $("pharmacyActive").textContent = active;
-  $("pharmacyInactive").textContent = total - active;
-  $("pharmacyResultCount").textContent =
-    `${total} ${total === 1 ? "pharmacy" : "pharmacies"}`;
-
-  $("totalPharmacies").textContent = total;
-}
-
-function renderPharmacies() {
-  const table = $("pharmacyTableBody");
-
-  if (!allPharmacies.length) {
-    table.innerHTML = `
-      <tr>
-        <td colspan="6" class="muted">No pharmacies found.</td>
-      </tr>
-    `;
-    return;
-  }
-
-  table.innerHTML = allPharmacies.map(pharmacy => {
-    const active = Number(pharmacy.is_active) === 1;
-
-    const date = pharmacy.created_at
-      ? new Date(pharmacy.created_at.replace(" ", "T") + "Z")
-          .toLocaleDateString("en-IN")
-      : "—";
-
-    return `
-      <tr>
-        <td>
-          <strong>${escapeHTML(pharmacy.name)}</strong>
-          <small class="pharmacy-slug">/${escapeHTML(pharmacy.slug)}</small>
-        </td>
-        <td>
-          ${escapeHTML(pharmacy.owner_name)}
-          <small class="pharmacy-slug">${escapeHTML(pharmacy.owner_email)}</small>
-        </td>
-        <td>${escapeHTML(pharmacy.phone || "—")}</td>
-        <td>${escapeHTML(date)}</td>
-        <td>
-          <span class="pharmacy-status ${active ? "active" : "inactive"}">
-            ${active ? "Active" : "Inactive"}
-          </span>
-        </td>
-        <td>
-          <div class="pharmacy-actions">
-            <button type="button" class="secondary-btn"
-              data-view-pharmacy="${escapeHTML(pharmacy.id)}">
-              View
-            </button>
-            <button type="button" class="${active ? "danger-btn" : "primary-btn"}"
-              data-toggle-pharmacy="${escapeHTML(pharmacy.id)}">
-              ${active ? "Deactivate" : "Activate"}
-            </button>
-          </div>
-        </td>
-      </tr>
-    `;
-  }).join("");
-
-  table.querySelectorAll("[data-view-pharmacy]").forEach(button => {
-    button.addEventListener("click", () => {
-      viewPharmacy(button.dataset.viewPharmacy);
-    });
-  });
-
-  table.querySelectorAll("[data-toggle-pharmacy]").forEach(button => {
-    button.addEventListener("click", () => {
-      togglePharmacy(button.dataset.togglePharmacy);
-    });
-  });
-}
-
-async function viewPharmacy(id) {
-  try {
-    const result = await apiRequest(
-      `/admin/pharmacies/${encodeURIComponent(id)}`
-    );
-
-    const p = result.pharmacy;
-
-    $("pharmacyDetailContent").innerHTML = `
-      <div class="pharmacy-detail-grid">
-        <div>
-          <small>Pharmacy Name</small>
-          <strong>${escapeHTML(p.name)}</strong>
-        </div>
-        <div>
-          <small>Website Slug</small>
-          <strong>/${escapeHTML(p.slug)}</strong>
-        </div>
-        <div>
-          <small>Owner Name</small>
-          <strong>${escapeHTML(p.owner_name)}</strong>
-        </div>
-        <div>
-          <small>Owner Email</small>
-          <strong>${escapeHTML(p.owner_email)}</strong>
-        </div>
-        <div>
-          <small>Phone</small>
-          <strong>${escapeHTML(p.phone || "Not provided")}</strong>
-        </div>
-        <div>
-          <small>Address</small>
-          <strong>${escapeHTML(p.address || "Not provided")}</strong>
-        </div>
-        <div>
-          <small>Description</small>
-          <strong>${escapeHTML(p.description || "Not provided")}</strong>
-        </div>
-        <div>
-          <small>Status</small>
-          <strong>${Number(p.is_active) === 1 ? "Active" : "Inactive"}</strong>
-        </div>
-      </div>
-    `;
-
-    $("pharmacyDetailCard").classList.remove("hidden");
-    $("pharmacyDetailCard").scrollIntoView({ behavior: "smooth" });
-
-  } catch (error) {
-    showPharmacyMessage(error.message, true);
-  }
-}
-
-async function togglePharmacy(id) {
-  const pharmacy = allPharmacies.find(item => item.id === id);
-
-  if (!pharmacy) return;
-
-  const active = Number(pharmacy.is_active) === 1;
-  const action = active ? "deactivate" : "activate";
-
-  if (!confirm(`Are you sure you want to ${action} ${pharmacy.name}?`)) {
-    return;
-  }
-
-  try {
-    await apiRequest(
-      `/admin/pharmacies/${encodeURIComponent(id)}/status`,
-      {
-        method: "PATCH",
-        body: JSON.stringify({ is_active: !active })
-      }
-    );
-
-    showPharmacyMessage(`Pharmacy ${action}d successfully.`);
-    await loadPharmacies($("pharmacySearch").value.trim());
-
-  } catch (error) {
-    showPharmacyMessage(error.message, true);
-  }
-}
-
-function showPharmacyMessage(message, isError = false) {
-  const element = $("pharmacyMessage");
-
-  element.textContent = message;
-  element.classList.remove("hidden");
-
-  element.style.background = isError ? "#fff0ed" : "#e7f8ef";
-  element.style.color = isError ? "#c24132" : "#168553";
-
-  window.clearTimeout(showPharmacyMessage.timer);
-
-  showPharmacyMessage.timer = window.setTimeout(() => {
-    element.classList.add("hidden");
-  }, 4000);
-}
-
-// PHARMACY SEARCH
-
-$("pharmacySearch").addEventListener("input", () => {
-  window.clearTimeout(pharmacySearchTimer);
-
-  pharmacySearchTimer = window.setTimeout(() => {
-    loadPharmacies($("pharmacySearch").value.trim());
-  }, 350);
-});
-
-// REFRESH
-
-$("refreshPharmaciesBtn").addEventListener("click", () => {
-  loadPharmacies($("pharmacySearch").value.trim());
-});
-
-// CLOSE DETAILS
-
-$("closePharmacyDetails").addEventListener("click", () => {
-  $("pharmacyDetailCard").classList.add("hidden");
-});
-
-// ==========================================
 // SUBSCRIPTION MANAGEMENT
 // ==========================================
 
@@ -1747,6 +1059,129 @@ function renderPayments() {
     `;
   }).join("");
 }
+
+
+// SUPPORT COMPLAINTS - ADMIN
+let allComplaints = [];
+
+async function loadComplaints() {
+  const table = $("complaintTableBody");
+  const message = $("complaintAdminMessage");
+
+  table.innerHTML = '<tr><td colspan="7" class="muted">Loading complaints...</td></tr>';
+  message.classList.add("hidden");
+
+  try {
+    const result = await apiRequest("/admin/complaints");
+    if (!result.success) throw new Error(result.message || "Unable to load complaints.");
+
+    allComplaints = result.complaints || [];
+    renderComplaints();
+  } catch (error) {
+    table.innerHTML = `<tr><td colspan="7">Failed to load complaints: ${escapeHTML(error.message)}</td></tr>`;
+    message.textContent = error.message;
+    message.classList.remove("hidden");
+  }
+}
+
+function renderComplaints() {
+  const table = $("complaintTableBody");
+  const search = $("complaintSearch").value.trim().toLowerCase();
+
+  const filtered = allComplaints.filter(item => [
+    item.pharmacy_name, item.owner_name, item.owner_email,
+    item.category, item.subject, item.message, item.status
+  ].join(" ").toLowerCase().includes(search));
+
+  $("complaintTotal").textContent = allComplaints.length;
+  $("complaintOpen").textContent = allComplaints.filter(x => x.status === "open").length;
+  $("complaintProgress").textContent = allComplaints.filter(x => x.status === "in_progress").length;
+  $("complaintResolved").textContent = allComplaints.filter(x => x.status === "resolved").length;
+  $("complaintResultCount").textContent = `${filtered.length} complaint${filtered.length === 1 ? "" : "s"}`;
+
+  if (!filtered.length) {
+    table.innerHTML = '<tr><td colspan="7" class="muted">No complaints found.</td></tr>';
+    return;
+  }
+
+  table.innerHTML = filtered.map(item => {
+    const date = item.created_at
+      ? new Date(item.created_at.replace(" ", "T") + (item.created_at.endsWith("Z") ? "" : "Z")).toLocaleString("en-IN")
+      : "—";
+
+    const status = item.status || "open";
+    const statusLabel = status === "in_progress" ? "In Progress" :
+      status.charAt(0).toUpperCase() + status.slice(1);
+
+    return `
+      <tr>
+        <td>${escapeHTML(item.pharmacy_name || "—")}</td>
+        <td>${escapeHTML(item.owner_email || "—")}</td>
+        <td>${escapeHTML(item.category || "—")}</td>
+        <td>${escapeHTML(item.subject || "—")}</td>
+        <td>${escapeHTML(date)}</td>
+        <td>${escapeHTML(statusLabel)}</td>
+        <td><button type="button" class="primary-btn" data-manage-complaint="${escapeHTML(item.id)}">Manage</button></td>
+      </tr>
+      <tr id="complaintDetail-${escapeHTML(item.id)}" class="hidden">
+        <td colspan="7">
+          <div class="panel">
+            <strong>Owner message</strong>
+            <p>${escapeHTML(item.message || "")}</p>
+            <label>Status</label>
+            <select data-complaint-status="${escapeHTML(item.id)}">
+              <option value="open" ${status === "open" ? "selected" : ""}>Open</option>
+              <option value="in_progress" ${status === "in_progress" ? "selected" : ""}>In Progress</option>
+              <option value="resolved" ${status === "resolved" ? "selected" : ""}>Resolved</option>
+            </select>
+            <label>Admin reply</label>
+            <textarea rows="3" data-complaint-reply="${escapeHTML(item.id)}" placeholder="Write your reply to the pharmacy owner...">${escapeHTML(item.admin_reply || "")}</textarea>
+            <button type="button" class="primary-btn" data-save-complaint="${escapeHTML(item.id)}">Save Status & Reply</button>
+            <span class="muted" data-complaint-save-message="${escapeHTML(item.id)}"></span>
+          </div>
+        </td>
+      </tr>
+    `;
+  }).join("");
+}
+
+$("complaintSearch").addEventListener("input", renderComplaints);
+$("refreshComplaintsBtn").addEventListener("click", loadComplaints);
+
+$("complaintTableBody").addEventListener("click", async event => {
+  const manage = event.target.closest("[data-manage-complaint]");
+  if (manage) {
+    const id = manage.dataset.manageComplaint;
+    $(`complaintDetail-${id}`).classList.toggle("hidden");
+    return;
+  }
+
+  const save = event.target.closest("[data-save-complaint]");
+  if (!save) return;
+
+  const id = save.dataset.saveComplaint;
+  const status = document.querySelector(`[data-complaint-status="${CSS.escape(id)}"]`).value;
+  const admin_reply = document.querySelector(`[data-complaint-reply="${CSS.escape(id)}"]`).value.trim();
+  const feedback = document.querySelector(`[data-complaint-save-message="${CSS.escape(id)}"]`);
+
+  save.disabled = true;
+  save.textContent = "Saving...";
+  feedback.textContent = "";
+
+  try {
+    await apiRequest(`/admin/complaints/${encodeURIComponent(id)}`, {
+      method: "PUT",
+      body: JSON.stringify({ status, admin_reply })
+    });
+    feedback.textContent = "Saved successfully.";
+    await loadComplaints();
+  } catch (error) {
+    feedback.textContent = error.message;
+  } finally {
+    save.disabled = false;
+    save.textContent = "Save Status & Reply";
+  }
+});
 
 $("paymentSearch").addEventListener("input", renderPayments);
 

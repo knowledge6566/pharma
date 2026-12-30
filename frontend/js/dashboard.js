@@ -1276,8 +1276,83 @@ document.addEventListener("DOMContentLoaded", async () => {
     updateCustomizerPreview();
   }
 
+  // HELP CENTRE: OWNER COMPLAINTS
+  const complaintForm = $("[data-complaint-form]");
+  const complaintList = $("[data-my-complaints]");
+
+  const loadMyComplaints = async () => {
+    if (!complaintList) return;
+    complaintList.innerHTML = '<p class="muted">Loading complaints...</p>';
+
+    try {
+      const result = await api.get("/support");
+      const complaints = result.complaints || [];
+
+      if (!complaints.length) {
+        complaintList.innerHTML = '<p class="muted">You have not submitted any complaints yet.</p>';
+        return;
+      }
+
+      complaintList.innerHTML = complaints.map(item => {
+        const statusLabel = {
+          open: "Open",
+          in_progress: "In Progress",
+          resolved: "Resolved"
+        }[item.status] || item.status;
+
+        const date = item.created_at
+          ? new Date(item.created_at.replace(" ", "T") + (item.created_at.endsWith("Z") ? "" : "Z")).toLocaleString("en-IN")
+          : "—";
+
+        return `
+          <div class="complaint-item">
+            <div class="complaint-item-top">
+              <strong>${escapeHtml(item.subject)}</strong>
+              <span class="complaint-status ${escapeHtml(item.status)}">${escapeHtml(statusLabel)}</span>
+            </div>
+            <small>${escapeHtml(item.category)} · ${escapeHtml(date)}</small>
+            <p>${escapeHtml(item.message)}</p>
+            ${item.admin_reply ? `<div class="complaint-reply"><strong>MediWeb Support Reply</strong><p>${escapeHtml(item.admin_reply)}</p></div>` : ""}
+            <small>Complaint ID: ${escapeHtml(item.id)}</small>
+          </div>
+        `;
+      }).join("");
+    } catch (error) {
+      complaintList.innerHTML = `<p class="form-message error">${escapeHtml(error.message)}</p>`;
+    }
+  };
+
+  complaintForm?.addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const button = complaintForm.querySelector("[data-complaint-submit]");
+    const message = complaintForm.querySelector("[data-complaint-message]");
+    const formData = new FormData(complaintForm);
+
+    button.disabled = true;
+    button.textContent = "Submitting...";
+    message.textContent = "";
+
+    try {
+      const result = await api.post("/support", Object.fromEntries(formData.entries()));
+      message.textContent = result.message || "Complaint submitted successfully.";
+      message.className = "form-message success";
+      complaintForm.reset();
+      await loadMyComplaints();
+    } catch (error) {
+      message.textContent = error.message;
+      message.className = "form-message error";
+    } finally {
+      button.disabled = false;
+      button.textContent = "Submit Complaint";
+    }
+  });
+
+  $("[data-refresh-complaints]")?.addEventListener("click", loadMyComplaints);
+
   // INITIAL LOAD
   await loadProfile();
+  await loadMyComplaints();
   await loadProducts();
   await loadAnalytics();
 });

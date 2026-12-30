@@ -14,6 +14,8 @@ import analytics from "./routes/analytics.js";
 import { protect } from "./middleware/auth.js";
 import adminOwners from "./routes/adminOwners.js";
 import adminPayments from "./routes/adminPayments.js";
+import support from "./routes/support.js";
+import adminComplaints from "./routes/adminComplaints.js";
 import payments from "./routes/payments.js";
 import razorpayWebhook from "./routes/razorpayWebhook.js";
 
@@ -26,7 +28,12 @@ app.use(
     origin: [
       "http://localhost:5500",
       "http://127.0.0.1:5500",
-      "https://knowledge6566.github.io"
+      "http://localhost:5501",
+      "http://127.0.0.1:5501",
+      "http://localhost:8000",
+      "http://127.0.0.1:8000",
+      "https://knowledge6566.github.io",
+      "https://mediweb.nishublogs.online"
     ],
     allowMethods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
     allowHeaders: ["Content-Type", "Authorization"]
@@ -81,6 +88,8 @@ app.route("/api/admin/payments", adminPayments);
 // Razorpay payments
 app.route("/api/razorpay/webhook", razorpayWebhook);
 app.route("/api/payments", payments);
+app.route("/api/support", support);
+app.route("/api/admin/complaints", adminComplaints);
 
 // Protected test route
 app.get("/api/protected", protect, (c) =>

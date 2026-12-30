@@ -18,14 +18,14 @@
       <h1>MediWeb Admin</h1>
       <p>Sign in to manage your platform</p>
 
-      <form id="loginForm">
+      <form id="loginForm" onsubmit="event.preventDefault()">
         <label>Email address</label>
         <input type="email" id="adminEmail" placeholder="admin@mediweb.com" required>
 
         <label>Password</label>
         <input type="password" id="adminPassword" placeholder="Enter your password" required>
 
-        <button type="submit" id="loginBtn">Sign in to dashboard</button>
+        <button type="button" id="loginBtn">Sign in to dashboard</button>
         <p id="loginError" class="error-message"></p>
       </form>
     </div>
@@ -49,6 +49,7 @@
         <button class="nav-item" data-page="subscriptions">◷ <span>Subscriptions</span></button>
         <button class="nav-item" data-page="payments">₹ <span>Payments</span></button>
         <button class="nav-item" data-page="owners">♙ <span>Registered Owners</span></button>
+        <button class="nav-item" data-page="complaints">✉ <span>Complaints</span></button>
       </nav>
 
       <div class="sidebar-bottom">
@@ -440,10 +441,56 @@
   </div>
 </section>
 
+
+<section id="complaintsPage" class="page hidden">
+  <div class="section-heading">
+    <div>
+      <h2>Support Complaints</h2>
+      <p>Review pharmacy owner complaints and respond to support requests.</p>
+    </div>
+    <button id="refreshComplaintsBtn" class="primary-btn" type="button">↻ Refresh</button>
+  </div>
+
+  <div id="complaintAdminMessage" class="notice hidden"></div>
+
+  <div class="stats-grid subscription-stats">
+    <div class="stat-card"><span>Total Complaints</span><h2 id="complaintTotal">0</h2></div>
+    <div class="stat-card"><span>Open</span><h2 id="complaintOpen">0</h2></div>
+    <div class="stat-card"><span>In Progress</span><h2 id="complaintProgress">0</h2></div>
+    <div class="stat-card"><span>Resolved</span><h2 id="complaintResolved">0</h2></div>
+  </div>
+
+  <div class="panel subscription-panel">
+    <div class="panel-heading">
+      <div>
+        <h3>All Support Requests</h3>
+        <p>Open a complaint to review its message, update its status and send a reply.</p>
+      </div>
+    </div>
+    <div class="subscription-toolbar">
+      <input type="search" id="complaintSearch" placeholder="Search pharmacy, owner, subject or category...">
+      <span id="complaintResultCount" class="muted">0 complaints</span>
+    </div>
+    <div class="table-wrapper">
+      <table class="subscription-table">
+        <thead>
+          <tr>
+            <th>Pharmacy</th><th>Owner Email</th><th>Category</th>
+            <th>Subject</th><th>Date</th><th>Status</th><th>Manage</th>
+          </tr>
+        </thead>
+        <tbody id="complaintTableBody">
+          <tr><td colspan="7" class="muted">Loading complaints...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
       <footer>© 2026 MediWeb. All rights reserved.</footer>
     </main>
   </div>
 
-  <script src="admin.js?v=20261230-1"></script>
+  <script src="admin.js?v=20261230-complaints3"></script>
 </body>
 </html>

@@ -8,7 +8,7 @@
 
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../css/main.css">
-  <link rel="stylesheet" href="../css/dashboard.css?v=20261228-analytics1">
+  <link rel="stylesheet" href="../css/dashboard.css?v=20261230-help1">
 
   <script defer src="../js/api.js?v=20261230-razorpay1"></script>
   <script defer src="https://checkout.razorpay.com/v1/checkout.js"></script>
@@ -29,6 +29,7 @@
     <a class="side-link" href="#customizer" data-nav="customizer">🎨 &nbsp; Website Customizer</a>
     <a class="side-link" href="#products" data-nav="products">▣ &nbsp; Products</a>
     <a class="side-link" href="#analytics" data-nav="analytics">▥ &nbsp; Analytics</a>
+    <a class="side-link" href="#help" data-nav="help">❔ &nbsp; Help Centre</a>
 
     <div class="side-label">ACCOUNT</div>
     <a class="side-link" href="#account" data-nav="account">♙ &nbsp; My Account</a>
@@ -519,6 +520,53 @@
           <p class="muted">Loading analytics...</p>
         </div>
       </article>
+    </section>
+
+    <!-- HELP CENTRE -->
+    <section id="help" class="dashboard-section">
+      <div class="section-heading">
+        <div>
+          <h2>Help Centre</h2>
+          <p>Need assistance? Submit a complaint and track its progress here.</p>
+        </div>
+      </div>
+
+      <div class="help-grid">
+        <article class="panel-card">
+          <h3>Submit a Complaint</h3>
+          <p class="muted">Describe your issue. Our MediWeb team will review it.</p>
+          <form data-complaint-form>
+            <label for="complaint-category">Complaint category</label>
+            <select id="complaint-category" name="category" required>
+              <option value="">Select category</option>
+              <option>Payment</option>
+              <option>Account &amp; Login</option>
+              <option>Website</option>
+              <option>Products &amp; Images</option>
+              <option>Technical</option>
+              <option>Other</option>
+            </select>
+
+            <label for="complaint-subject">Subject</label>
+            <input id="complaint-subject" name="subject" type="text" minlength="4" maxlength="120" placeholder="Briefly describe your issue" required>
+
+            <label for="complaint-message">Description</label>
+            <textarea id="complaint-message" name="message" rows="5" minlength="10" maxlength="4000" placeholder="Explain your issue in detail..." required></textarea>
+
+            <button class="button button-primary" type="submit" data-complaint-submit>Submit Complaint</button>
+            <p class="form-message" data-complaint-message aria-live="polite"></p>
+          </form>
+        </article>
+
+        <article class="panel-card">
+          <h3>My Complaints</h3>
+          <p class="muted">Track your submitted complaints and admin replies.</p>
+          <div data-my-complaints aria-live="polite">
+            <p class="muted">Loading complaints...</p>
+          </div>
+          <button class="button button-outline" type="button" data-refresh-complaints>↻ Refresh complaints</button>
+        </article>
+      </div>
     </section>
 
     <!-- MY ACCOUNT -->

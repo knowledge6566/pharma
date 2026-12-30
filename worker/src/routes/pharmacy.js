@@ -345,7 +345,7 @@ pharmacy.post("/", protect, async (c) => {
 
     return c.json({
       success: true,
-      message: "Pharmacy and subscription created successfully.",
+      message: "Your pharmacy profile has been created successfully! Your 7-day FREE trial is now active. No payment is required today.",
       pharmacy: {
         id: pharmacyId,
         owner_id: user.id,
