@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { protect, requireAdmin } from "../middleware/auth.js";
 
-const adminPayments = new Hono();
+const adminPayments = new Hono({ strict: false });
 
 adminPayments.use("*", protect, requireAdmin);
 
