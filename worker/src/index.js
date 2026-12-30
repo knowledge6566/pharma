@@ -13,6 +13,7 @@ import analytics from "./routes/analytics.js";
 
 import { protect } from "./middleware/auth.js";
 import adminOwners from "./routes/adminOwners.js";
+import adminPayments from "./routes/adminPayments.js";
 import payments from "./routes/payments.js";
 import razorpayWebhook from "./routes/razorpayWebhook.js";
 
@@ -75,6 +76,7 @@ app.route("/api/admin/pharmacies", adminPharmacies);
 app.route("/api/admin/subscriptions", subscriptions);
 // Admin registered owners
 app.route("/api/admin/owners", adminOwners);
+app.route("/api/admin/payments", adminPayments);
 
 // Razorpay payments
 app.route("/api/razorpay/webhook", razorpayWebhook);

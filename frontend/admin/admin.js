@@ -123,7 +123,7 @@ $("logoutBtn").addEventListener("click", logout);
 // NAVIGATION
 
 function openPage(page) {
-  const validPages = ["overview", "plans", "pharmacies", "subscriptions", "owners"];
+  const validPages = ["overview", "plans", "pharmacies", "subscriptions", "owners", "payments"];
 
   if (!validPages.includes(page)) return;
 
@@ -142,7 +142,8 @@ function openPage(page) {
   plans: "Subscription Plans",
   pharmacies: "Pharmacies",
   subscriptions: "Subscriptions",
-  owners: "Registered Owners"
+  owners: "Registered Owners",
+  payments: "Payments"
 };
   $("pageTitle").textContent = titles[page];
   $("breadcrumb").textContent = titles[page];
@@ -151,6 +152,7 @@ function openPage(page) {
 if (page === "pharmacies") loadPharmacies();
 if (page === "subscriptions") loadSubscriptions();
 if (page === "owners") loadRegisteredOwners();
+if (page === "payments") loadPayments();
 }
 
 document.querySelectorAll(".nav-item").forEach((button) => {
@@ -1651,4 +1653,102 @@ $("ownersSearch").addEventListener("input", () => {
 $("refreshOwnersBtn").addEventListener("click", () => {
   loadRegisteredOwners();
 });
+
+// ==========================================
+// ADMIN PAYMENT TRANSACTIONS
+// ==========================================
+
+let allPayments = [];
+
+async function loadPayments() {
+  const table = $("paymentTableBody");
+  const message = $("paymentMessage");
+
+  table.innerHTML = '<tr><td colspan="8" class="muted">Loading payments...</td></tr>';
+  message.classList.add("hidden");
+
+  try {
+    const result = await apiRequest("/admin/payments");
+
+    if (!result.success) {
+      throw new Error(result.message || "Unable to load payments.");
+    }
+
+    allPayments = result.payments || [];
+    renderPayments();
+  } catch (error) {
+    table.innerHTML = `<tr><td colspan="8">Failed to load payments: ${escapeHTML(error.message)}</td></tr>`;
+    message.textContent = error.message;
+    message.classList.remove("hidden");
+  }
+}
+
+function renderPayments() {
+  const table = $("paymentTableBody");
+  const search = $("paymentSearch").value.trim().toLowerCase();
+
+  const filtered = allPayments.filter(payment => {
+    const searchable = [
+      payment.pharmacy_name,
+      payment.owner_name,
+      payment.owner_email,
+      payment.plan_name,
+      payment.razorpay_order_id,
+      payment.razorpay_payment_id,
+      payment.status
+    ].join(" ").toLowerCase();
+
+    return searchable.includes(search);
+  });
+
+  const successful = allPayments.filter(p => p.status === "paid").length;
+  const failed = allPayments.filter(p => p.status === "failed").length;
+  const pending = allPayments.filter(p => !["paid", "failed"].includes(p.status)).length;
+
+  $("paymentTotal").textContent = allPayments.length;
+  $("paymentSuccessful").textContent = successful;
+  $("paymentFailed").textContent = failed;
+  $("paymentPending").textContent = pending;
+
+  $("paymentResultCount").textContent =
+    `${filtered.length} payment${filtered.length === 1 ? "" : "s"}`;
+
+  if (!filtered.length) {
+    table.innerHTML = '<tr><td colspan="8" class="muted">No payment transactions found.</td></tr>';
+    return;
+  }
+
+  table.innerHTML = filtered.map(payment => {
+    const amount = (Number(payment.amount_paise || 0) / 100)
+      .toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+    const currency = payment.currency || "INR";
+    const status = payment.status === "paid"
+      ? '<span class="pharmacy-status active">Success</span>'
+      : payment.status === "failed"
+        ? '<span class="pharmacy-status inactive">Failed</span>'
+        : '<span class="muted">Pending</span>';
+
+    const date = payment.created_at
+      ? new Date(payment.created_at.replace(" ", "T") + (payment.created_at.endsWith("Z") ? "" : "Z")).toLocaleString("en-IN")
+      : "—";
+
+    return `
+      <tr>
+        <td>${escapeHTML(payment.pharmacy_name || "—")}</td>
+        <td>${escapeHTML(payment.owner_email || "—")}</td>
+        <td>${escapeHTML(payment.plan_name || "—")}</td>
+        <td>${escapeHTML(currency)} ${amount}</td>
+        <td>${escapeHTML(payment.razorpay_order_id || "—")}</td>
+        <td>${escapeHTML(payment.razorpay_payment_id || "—")}</td>
+        <td>${escapeHTML(date)}</td>
+        <td>${status}</td>
+      </tr>
+    `;
+  }).join("");
+}
+
+$("paymentSearch").addEventListener("input", renderPayments);
+
+$("refreshPaymentsBtn").addEventListener("click", loadPayments);
 verifyAdmin();

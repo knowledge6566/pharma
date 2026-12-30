@@ -47,6 +47,7 @@
         <button class="nav-item" data-page="plans">◇ <span>Subscription Plans</span></button>
         <button class="nav-item" data-page="pharmacies">▣ <span>Pharmacies</span></button>
         <button class="nav-item" data-page="subscriptions">◷ <span>Subscriptions</span></button>
+        <button class="nav-item" data-page="payments">₹ <span>Payments</span></button>
         <button class="nav-item" data-page="owners">♙ <span>Registered Owners</span></button>
       </nav>
 
@@ -386,10 +387,63 @@
 </section>
 
 
+<section id="paymentsPage" class="page hidden">
+  <div class="section-heading">
+    <div>
+      <h2>Payment Transactions</h2>
+      <p>View all Razorpay payments made by pharmacy owners.</p>
+    </div>
+    <button id="refreshPaymentsBtn" class="primary-btn" type="button">↻ Refresh</button>
+  </div>
+
+  <div id="paymentMessage" class="notice hidden"></div>
+
+  <div class="stats-grid subscription-stats">
+    <div class="stat-card"><span>Total Payments</span><h2 id="paymentTotal">0</h2></div>
+    <div class="stat-card"><span>Successful</span><h2 id="paymentSuccessful">0</h2></div>
+    <div class="stat-card"><span>Failed</span><h2 id="paymentFailed">0</h2></div>
+    <div class="stat-card"><span>Pending</span><h2 id="paymentPending">0</h2></div>
+  </div>
+
+  <div class="panel subscription-panel">
+    <div class="panel-heading">
+      <div>
+        <h3>All Payment Transactions</h3>
+        <p>Razorpay transaction records and payment status.</p>
+      </div>
+    </div>
+
+    <div class="subscription-toolbar">
+      <input type="search" id="paymentSearch" placeholder="Search pharmacy, email or Razorpay ID...">
+      <span id="paymentResultCount" class="muted">0 payments</span>
+    </div>
+
+    <div class="table-wrapper">
+      <table class="subscription-table">
+        <thead>
+          <tr>
+            <th>Pharmacy</th>
+            <th>Owner Email</th>
+            <th>Plan</th>
+            <th>Amount</th>
+            <th>Order ID</th>
+            <th>Payment ID</th>
+            <th>Payment Date</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="paymentTableBody">
+          <tr><td colspan="8" class="muted">Loading payments...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+
       <footer>© 2026 MediWeb. All rights reserved.</footer>
     </main>
   </div>
 
-  <script src="admin.js?v=20261229-2"></script>
+  <script src="admin.js?v=20261230-1"></script>
 </body>
 </html>
