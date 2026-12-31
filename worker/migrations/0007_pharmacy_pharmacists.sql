@@ -27,9 +27,11 @@ SELECT
   COALESCE(pharmacist_photo_url, '')
 FROM pharmacies
 WHERE
-  trim(COALESCE(pharmacist_name, '')) <> ''
-  OR trim(COALESCE(pharmacist_registration_number, '')) <> ''
-  OR trim(COALESCE(pharmacist_photo_url, '')) <> ''
+  (
+    trim(COALESCE(pharmacist_name, '')) <> ''
+    OR trim(COALESCE(pharmacist_registration_number, '')) <> ''
+    OR trim(COALESCE(pharmacist_photo_url, '')) <> ''
+  )
 AND NOT EXISTS (
   SELECT 1
   FROM pharmacy_pharmacists existing
