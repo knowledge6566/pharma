@@ -1595,6 +1595,7 @@ document.addEventListener("DOMContentLoaded", async () => {
   $("[data-refresh-complaints]")?.addEventListener("click", loadMyComplaints);
 
   // INITIAL LOAD
+  await loadPharmacists();
   await loadProfile();
   await loadMyComplaints();
   await loadProducts();
