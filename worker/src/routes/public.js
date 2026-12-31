@@ -108,6 +108,13 @@ publicRoutes.get("/pharmacy/:slug", async (c) => {
       }, 403);
     }
 
+    const pharmacistResult = await c.env.DB.prepare(`
+      SELECT id, name, registration_number, photo_url
+      FROM pharmacy_pharmacists
+      WHERE pharmacy_id = ?
+      ORDER BY created_at ASC
+    `).bind(pharmacy.id).all();
+
     const result = await c.env.DB.prepare(`
       SELECT
         id, name, category, brand, generic_name, strength,
@@ -157,6 +164,7 @@ publicRoutes.get("/pharmacy/:slug", async (c) => {
     return c.json({
       success: true,
       pharmacy,
+      pharmacists: pharmacistResult.results || [],
       website_settings: websiteSettings,
       total_products: result.results.length,
       products: result.results

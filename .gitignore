@@ -3,3 +3,30 @@ node_modules/
 .DS_Store
 *.log
 coverage/
+
+# Local Wrangler data
+.wrangler/
+
+# Local backups and temporary copies
+backups/
+worker/backups/
+*.backup
+*.backup.*
+*.before-*
+
+# Local database backups and restore files
+MEDIWEB-production-backup*.sql
+worker/restore-shubh.sql
+worker/schema.production-base.sql
+worker/schema.production-init.sql
+worker/schema.sql
+
+# Local Worker secrets
+worker/.dev.vars*
+*.backup-*
+*.layout-backup
+
+# Accidental local files
+/wrangler.toml
+/....
+*.account-fix-backup

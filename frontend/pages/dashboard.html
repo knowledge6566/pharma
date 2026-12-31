@@ -218,11 +218,45 @@
                 <input name="pharmacist_registration_number" placeholder="Registration number">
               </div>
               <div class="form-field full-width">
-                <label>Pharmacist photo URL</label>
-                <input name="pharmacist_photo_url" type="url" placeholder="https://example.com/pharmacist.jpg">
+                <label>Pharmacist photo</label>
+                <input name="pharmacist_photo_url" type="url" placeholder="Photo URL or upload an image">
+                <input data-pharmacist-photo-file type="file" accept="image/jpeg,image/png,image/webp">
+                <small>Upload JPG, PNG or WebP photo (maximum 5 MB), or paste a photo URL above.</small>
+                <div data-pharmacist-photo-preview-wrap hidden>
+                  <img data-pharmacist-photo-preview alt="Pharmacist photo preview" style="width:110px;height:110px;object-fit:cover;border:1px solid #ddd;border-radius:10px;padding:4px;">
+                </div>
+                <small data-pharmacist-photo-upload-status aria-live="polite"></small>
               </div>
             </div>
           </details>
+
+          <section class="form-field full-width" data-pharmacist-manager>
+            <h3>Manage Multiple Pharmacists</h3>
+            <p class="muted">Add pharmacist profiles with individual registration numbers and photos.</p>
+            <div class="form-grid">
+              <div class="form-field">
+                <label>Pharmacist name *</label>
+                <input data-multi-pharmacist-name maxlength="150" placeholder="Full name">
+              </div>
+              <div class="form-field">
+                <label>Registration number</label>
+                <input data-multi-pharmacist-registration maxlength="100" placeholder="Registration number">
+              </div>
+              <div class="form-field full-width">
+                <label>Pharmacist photo</label>
+                <input data-multi-pharmacist-photo type="file" accept="image/jpeg,image/png,image/webp">
+                <small>JPG, PNG or WebP. Maximum 5 MB.</small>
+                <small data-multi-pharmacist-status aria-live="polite"></small>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button class="button button-primary" type="button" data-multi-pharmacist-save>Add pharmacist</button>
+              <button class="button button-outline" type="button" data-multi-pharmacist-cancel hidden>Cancel edit</button>
+            </div>
+            <div data-multi-pharmacist-list aria-live="polite">
+              <p class="muted">Pharmacist profiles will appear here.</p>
+            </div>
+          </section>
 
           <div class="form-field" data-plan-field hidden>
             <label>Choose subscription plan *</label>

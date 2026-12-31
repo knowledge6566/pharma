@@ -89,7 +89,7 @@ async function trackEvent(eventType, productId = null) {
   }
 }
 
-function setupPharmacy(pharmacy) {
+function setupPharmacy(pharmacy, pharmacists = []) {
   document.title = `${pharmacy.name} | MediWeb`;
 
   setText("[data-pharmacy-name]", pharmacy.name);
@@ -169,32 +169,56 @@ function setupPharmacy(pharmacy) {
       : ""
   );
 
-  // Pharmacist details
-  const hasPharmacist = Boolean(
-    pharmacy.pharmacist_name ||
-    pharmacy.pharmacist_registration_number
-  );
+  // Multiple registered pharmacists (legacy profile fallback supported)
+  const pharmacistList = document.querySelector("[data-pharmacists-list]");
+  const pharmacistSection = document.querySelector("[data-pharmacist-section]");
 
-  showSection("[data-pharmacist-section]", hasPharmacist);
+  const pharmacistProfiles = Array.isArray(pharmacists) && pharmacists.length
+    ? pharmacists
+    : (
+        pharmacy.pharmacist_name ||
+        pharmacy.pharmacist_registration_number ||
+        pharmacy.pharmacist_photo_url
+      )
+      ? [{
+          name: pharmacy.pharmacist_name || "",
+          registration_number: pharmacy.pharmacist_registration_number || "",
+          photo_url: pharmacy.pharmacist_photo_url || ""
+        }]
+      : [];
 
-  setText("[data-pharmacist-name]", pharmacy.pharmacist_name || "");
+  if (pharmacistList) {
+    pharmacistList.replaceChildren();
 
-  setText(
-    "[data-pharmacist-registration]",
-    pharmacy.pharmacist_registration_number
-      ? `Registration Number: ${pharmacy.pharmacist_registration_number}`
-      : ""
-  );
+    pharmacistProfiles.forEach((person) => {
+      const card = document.createElement("div");
+      card.className = "pharmacist-profile";
 
-  const pharmacistPhoto = document.querySelector("[data-pharmacist-photo]");
+      if (person.photo_url) {
+        const photo = document.createElement("img");
+        photo.src = person.photo_url;
+        photo.alt = person.name || "Registered pharmacist";
+        photo.loading = "lazy";
+        photo.onerror = () => photo.remove();
+        card.appendChild(photo);
+      }
 
-  if (pharmacy.pharmacist_photo_url && pharmacistPhoto) {
-    pharmacistPhoto.src = pharmacy.pharmacist_photo_url;
-    pharmacistPhoto.hidden = false;
+      const name = document.createElement("h4");
+      name.textContent = person.name || "Registered Pharmacist";
+      card.appendChild(name);
 
-    pharmacistPhoto.onerror = () => {
-      pharmacistPhoto.hidden = true;
-    };
+      if (person.registration_number) {
+        const registration = document.createElement("p");
+        registration.textContent = `Registration Number: ${person.registration_number}`;
+        card.appendChild(registration);
+      }
+
+      pharmacistList.appendChild(card);
+    });
+  }
+
+  if (pharmacistSection) {
+    pharmacistSection.hidden = pharmacistProfiles.length === 0;
   }
 
   // GSTIN
@@ -523,7 +547,7 @@ async function loadPharmacy() {
       throw new Error(data.message || "Unable to load pharmacy website.");
     }
 
-    setupPharmacy(data.pharmacy);
+    setupPharmacy(data.pharmacy, data.pharmacists || []);
     setupWebsiteSettings(data.website_settings);
 
     pharmacyProducts = data.products || [];

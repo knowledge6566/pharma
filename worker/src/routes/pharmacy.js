@@ -182,6 +182,249 @@ pharmacy.post("/logo-upload", protect, async (c) => {
 });
 
 
+// ==========================================
+// PHARMACIST PHOTO IMAGE UPLOAD
+// ==========================================
+pharmacy.post("/pharmacist-photo-upload", protect, async (c) => {
+  try {
+    const user = c.get("user");
+
+    const ownerPharmacy = await c.env.DB.prepare(
+      "SELECT id FROM pharmacies WHERE owner_id = ?"
+    ).bind(user.id).first();
+
+    if (!ownerPharmacy) {
+      return c.json({
+        success: false,
+        message: "Create your pharmacy profile first."
+      }, 404);
+    }
+
+    const formData = await c.req.formData();
+    const file = formData.get("photo");
+
+    if (!file || typeof file.arrayBuffer !== "function") {
+      return c.json({
+        success: false,
+        message: "Please select a pharmacist photo."
+      }, 400);
+    }
+
+    if (file.size <= 0 || file.size > 5 * 1024 * 1024) {
+      return c.json({
+        success: false,
+        message: "Photo must be larger than 0 and no more than 5 MB."
+      }, 400);
+    }
+
+    const allowedTypes = {
+      "image/jpeg": { ext: "jpg", signature: [0xFF, 0xD8, 0xFF] },
+      "image/png": { ext: "png", signature: [0x89, 0x50, 0x4E, 0x47] },
+      "image/webp": { ext: "webp", signature: [0x52, 0x49, 0x46, 0x46] }
+    };
+
+    const imageType = allowedTypes[file.type];
+
+    if (!imageType) {
+      return c.json({
+        success: false,
+        message: "Only JPG, PNG and WebP images are allowed."
+      }, 400);
+    }
+
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const signatureMatches = imageType.signature.every(
+      (byte, index) => bytes[index] === byte
+    );
+
+    if (!signatureMatches) {
+      return c.json({
+        success: false,
+        message: "The selected file is not a valid image."
+      }, 400);
+    }
+
+    const uploadedImage = await uploadToImageKit({
+      file,
+      bytes,
+      fileName: `${crypto.randomUUID()}.${imageType.ext}`,
+      folder: `/mediweb/pharmacist-photos/${ownerPharmacy.id}`,
+      env: c.env
+    });
+
+    return c.json({
+      success: true,
+      message: "Pharmacist photo uploaded successfully.",
+      url: uploadedImage.url
+    });
+  } catch (error) {
+    console.error("Pharmacist photo upload error:", error);
+
+    return c.json({
+      success: false,
+      message: "Unable to upload pharmacist photo."
+    }, 500);
+  }
+});
+
+
+// ==========================================
+// MULTIPLE PHARMACIST MANAGEMENT
+// ==========================================
+
+// GET ALL PHARMACISTS FOR OWNER'S PHARMACY
+pharmacy.get("/pharmacists", protect, async (c) => {
+  try {
+    const user = c.get("user");
+
+    const ownerPharmacy = await c.env.DB.prepare(
+      "SELECT id FROM pharmacies WHERE owner_id = ?"
+    ).bind(user.id).first();
+
+    if (!ownerPharmacy) {
+      return c.json({ success: false, message: "Create your pharmacy profile first." }, 404);
+    }
+
+    const result = await c.env.DB.prepare(`
+      SELECT id, name, registration_number, photo_url, created_at, updated_at
+      FROM pharmacy_pharmacists
+      WHERE pharmacy_id = ?
+      ORDER BY created_at ASC
+    `).bind(ownerPharmacy.id).all();
+
+    return c.json({ success: true, pharmacists: result.results || [] });
+  } catch (error) {
+    console.error("Get pharmacists error:", error);
+    return c.json({ success: false, message: "Unable to load pharmacists." }, 500);
+  }
+});
+
+// ADD PHARMACIST
+pharmacy.post("/pharmacists", protect, async (c) => {
+  try {
+    const user = c.get("user");
+    const body = await c.req.json();
+
+    const ownerPharmacy = await c.env.DB.prepare(
+      "SELECT id FROM pharmacies WHERE owner_id = ?"
+    ).bind(user.id).first();
+
+    if (!ownerPharmacy) {
+      return c.json({ success: false, message: "Create your pharmacy profile first." }, 404);
+    }
+
+    const name = clean(body.name, 150);
+    const registrationNumber = clean(body.registration_number, 100);
+    const photoUrl = clean(body.photo_url, 2048);
+
+    if (!name) {
+      return c.json({ success: false, message: "Pharmacist name is required." }, 400);
+    }
+
+    if (!validUrl(photoUrl)) {
+      return c.json({ success: false, message: "Enter a valid pharmacist photo URL." }, 400);
+    }
+
+    const id = crypto.randomUUID();
+
+    await c.env.DB.prepare(`
+      INSERT INTO pharmacy_pharmacists
+        (id, pharmacy_id, name, registration_number, photo_url)
+      VALUES (?, ?, ?, ?, ?)
+    `).bind(id, ownerPharmacy.id, name, registrationNumber, photoUrl).run();
+
+    return c.json({
+      success: true,
+      message: "Pharmacist added successfully.",
+      pharmacist: {
+        id,
+        name,
+        registration_number: registrationNumber,
+        photo_url: photoUrl
+      }
+    }, 201);
+  } catch (error) {
+    console.error("Add pharmacist error:", error);
+    return c.json({ success: false, message: "Unable to add pharmacist." }, 500);
+  }
+});
+
+// UPDATE PHARMACIST
+pharmacy.put("/pharmacists/:id", protect, async (c) => {
+  try {
+    const user = c.get("user");
+    const id = clean(c.req.param("id"), 100);
+    const body = await c.req.json();
+
+    const ownerPharmacy = await c.env.DB.prepare(
+      "SELECT id FROM pharmacies WHERE owner_id = ?"
+    ).bind(user.id).first();
+
+    if (!ownerPharmacy) {
+      return c.json({ success: false, message: "Pharmacy profile not found." }, 404);
+    }
+
+    const name = clean(body.name, 150);
+    const registrationNumber = clean(body.registration_number, 100);
+    const photoUrl = clean(body.photo_url, 2048);
+
+    if (!name) {
+      return c.json({ success: false, message: "Pharmacist name is required." }, 400);
+    }
+
+    if (!validUrl(photoUrl)) {
+      return c.json({ success: false, message: "Enter a valid pharmacist photo URL." }, 400);
+    }
+
+    const result = await c.env.DB.prepare(`
+      UPDATE pharmacy_pharmacists
+      SET name = ?, registration_number = ?, photo_url = ?,
+          updated_at = CURRENT_TIMESTAMP
+      WHERE id = ? AND pharmacy_id = ?
+    `).bind(name, registrationNumber, photoUrl, id, ownerPharmacy.id).run();
+
+    if (!result.meta?.changes) {
+      return c.json({ success: false, message: "Pharmacist not found." }, 404);
+    }
+
+    return c.json({ success: true, message: "Pharmacist updated successfully." });
+  } catch (error) {
+    console.error("Update pharmacist error:", error);
+    return c.json({ success: false, message: "Unable to update pharmacist." }, 500);
+  }
+});
+
+// DELETE PHARMACIST
+pharmacy.delete("/pharmacists/:id", protect, async (c) => {
+  try {
+    const user = c.get("user");
+    const id = clean(c.req.param("id"), 100);
+
+    const ownerPharmacy = await c.env.DB.prepare(
+      "SELECT id FROM pharmacies WHERE owner_id = ?"
+    ).bind(user.id).first();
+
+    if (!ownerPharmacy) {
+      return c.json({ success: false, message: "Pharmacy profile not found." }, 404);
+    }
+
+    const result = await c.env.DB.prepare(`
+      DELETE FROM pharmacy_pharmacists
+      WHERE id = ? AND pharmacy_id = ?
+    `).bind(id, ownerPharmacy.id).run();
+
+    if (!result.meta?.changes) {
+      return c.json({ success: false, message: "Pharmacist not found." }, 404);
+    }
+
+    return c.json({ success: true, message: "Pharmacist deleted successfully." });
+  } catch (error) {
+    console.error("Delete pharmacist error:", error);
+    return c.json({ success: false, message: "Unable to delete pharmacist." }, 500);
+  }
+});
+
+
 const profileFields = [
   "logo_url",
   "whatsapp",

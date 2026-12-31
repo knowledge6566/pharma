@@ -242,6 +242,16 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         fields.forEach(key => setValue(profileForm, key, pharmacy[key]));
 
+        if (pharmacy.pharmacist_photo_url) {
+          const photoPreview = profileForm.querySelector("[data-pharmacist-photo-preview]");
+          const photoPreviewWrap = profileForm.querySelector("[data-pharmacist-photo-preview-wrap]");
+
+          if (photoPreview && photoPreviewWrap) {
+            photoPreview.src = pharmacy.pharmacist_photo_url;
+            photoPreviewWrap.hidden = false;
+          }
+        }
+
         if (pharmacy.logo_url && logoPreview && logoPreviewWrap) {
           logoPreview.src = pharmacy.logo_url;
           logoPreviewWrap.hidden = false;
@@ -288,6 +298,161 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
     }
   };
+
+  // MULTIPLE PHARMACIST MANAGEMENT
+  const pharmacistList = $("[data-multi-pharmacist-list]");
+  const pharmacistNameInput = $("[data-multi-pharmacist-name]");
+  const pharmacistRegistrationInput = $("[data-multi-pharmacist-registration]");
+  const pharmacistPhotoInput = $("[data-multi-pharmacist-photo]");
+  const pharmacistSaveButton = $("[data-multi-pharmacist-save]");
+  const pharmacistCancelButton = $("[data-multi-pharmacist-cancel]");
+  const pharmacistStatus = $("[data-multi-pharmacist-status]");
+
+  let currentPharmacists = [];
+  let editingPharmacist = null;
+
+  const resetPharmacistForm = () => {
+    editingPharmacist = null;
+    if (pharmacistNameInput) pharmacistNameInput.value = "";
+    if (pharmacistRegistrationInput) pharmacistRegistrationInput.value = "";
+    if (pharmacistPhotoInput) pharmacistPhotoInput.value = "";
+    if (pharmacistSaveButton) pharmacistSaveButton.textContent = "Add pharmacist";
+    if (pharmacistCancelButton) pharmacistCancelButton.hidden = true;
+    if (pharmacistStatus) pharmacistStatus.textContent = "";
+  };
+
+  const renderPharmacists = () => {
+    if (!pharmacistList) return;
+
+    if (!currentPharmacists.length) {
+      pharmacistList.innerHTML = '<p class="muted">No additional pharmacist profiles added yet.</p>';
+      return;
+    }
+
+    pharmacistList.innerHTML = currentPharmacists.map(person => {
+      const photo = person.photo_url
+        ? `<img class="product-thumb" src="${escapeHtml(person.photo_url)}" alt="" onerror="this.style.display='none'">`
+        : '<div class="product-thumb"></div>';
+
+      return `
+        <div class="product-row">
+          <div class="product-row-info">
+            ${photo}
+            <div>
+              <strong>${escapeHtml(person.name)}</strong>
+              <small>Registration: ${escapeHtml(person.registration_number || "Not provided")}</small>
+            </div>
+          </div>
+          <div class="product-row-actions">
+            <button class="button button-outline" type="button" data-pharmacist-edit="${escapeHtml(person.id)}">Edit</button>
+            <button class="button button-outline" type="button" data-pharmacist-delete="${escapeHtml(person.id)}">Delete</button>
+          </div>
+        </div>
+      `;
+    }).join("");
+  };
+
+  const loadPharmacists = async () => {
+    if (!pharmacistList) return;
+
+    pharmacistList.innerHTML = '<p class="muted">Loading pharmacist profiles...</p>';
+
+    try {
+      const result = await api.get("/pharmacy/pharmacists");
+      currentPharmacists = result.pharmacists || [];
+      renderPharmacists();
+    } catch (error) {
+      pharmacistList.innerHTML = `<p class="form-message error">${escapeHtml(error.message)}</p>`;
+    }
+  };
+
+  pharmacistSaveButton?.addEventListener("click", async () => {
+    const name = pharmacistNameInput?.value.trim() || "";
+    const registration_number = pharmacistRegistrationInput?.value.trim() || "";
+    const file = pharmacistPhotoInput?.files?.[0];
+
+    if (!name) {
+      if (pharmacistStatus) pharmacistStatus.textContent = "Please enter the pharmacist's name.";
+      pharmacistNameInput?.focus();
+      return;
+    }
+
+    if (file && (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024 || file.size === 0)) {
+      if (pharmacistStatus) pharmacistStatus.textContent = "Choose a JPG, PNG or WebP image up to 5 MB.";
+      return;
+    }
+
+    pharmacistSaveButton.disabled = true;
+    pharmacistSaveButton.textContent = "Saving...";
+    if (pharmacistStatus) pharmacistStatus.textContent = "";
+
+    try {
+      let photo_url = editingPharmacist?.photo_url || "";
+
+      if (file) {
+        const formData = new FormData();
+        formData.append("photo", file);
+        const uploadResult = await api.upload("/pharmacy/pharmacist-photo-upload", formData);
+        photo_url = uploadResult.url;
+      }
+
+      const payload = { name, registration_number, photo_url };
+
+      if (editingPharmacist) {
+        await api.put(`/pharmacy/pharmacists/${encodeURIComponent(editingPharmacist.id)}`, payload);
+      } else {
+        await api.post("/pharmacy/pharmacists", payload);
+      }
+
+      resetPharmacistForm();
+      await loadPharmacists();
+
+      if (pharmacistStatus) pharmacistStatus.textContent = "Pharmacist profile saved successfully.";
+    } catch (error) {
+      if (pharmacistStatus) pharmacistStatus.textContent = error.message;
+    } finally {
+      pharmacistSaveButton.disabled = false;
+      if (!editingPharmacist) pharmacistSaveButton.textContent = "Add pharmacist";
+    }
+  });
+
+  pharmacistCancelButton?.addEventListener("click", resetPharmacistForm);
+
+  pharmacistList?.addEventListener("click", async event => {
+    const editButton = event.target.closest("[data-pharmacist-edit]");
+    const deleteButton = event.target.closest("[data-pharmacist-delete]");
+
+    if (editButton) {
+      const person = currentPharmacists.find(item => item.id === editButton.dataset.pharmacistEdit);
+      if (!person) return;
+
+      editingPharmacist = person;
+      pharmacistNameInput.value = person.name || "";
+      pharmacistRegistrationInput.value = person.registration_number || "";
+      pharmacistPhotoInput.value = "";
+      pharmacistSaveButton.textContent = "Update pharmacist";
+      pharmacistCancelButton.hidden = false;
+      if (pharmacistStatus) pharmacistStatus.textContent = "Leave photo empty to keep the existing photo.";
+      pharmacistNameInput.focus();
+      return;
+    }
+
+    if (deleteButton) {
+      const person = currentPharmacists.find(item => item.id === deleteButton.dataset.pharmacistDelete);
+      if (!person || !confirm(`Delete pharmacist "${person.name}"?`)) return;
+
+      deleteButton.disabled = true;
+
+      try {
+        await api.delete(`/pharmacy/pharmacists/${encodeURIComponent(person.id)}`);
+        if (editingPharmacist?.id === person.id) resetPharmacistForm();
+        await loadPharmacists();
+      } catch (error) {
+        if (pharmacistStatus) pharmacistStatus.textContent = error.message;
+        deleteButton.disabled = false;
+      }
+    }
+  });
 
   // RAZORPAY SUBSCRIPTION PAYMENT
   const paymentControls = $("[data-payment-controls]");
@@ -553,6 +718,46 @@ document.addEventListener("DOMContentLoaded", async () => {
     });
   }
 
+  // PHARMACIST PHOTO UPLOAD + PREVIEW
+  const pharmacistPhotoFileInput = profileForm?.querySelector("[data-pharmacist-photo-file]");
+  const pharmacistPhotoUrlInput = profileForm?.querySelector('[name="pharmacist_photo_url"]');
+  const pharmacistPhotoPreviewWrap = profileForm?.querySelector("[data-pharmacist-photo-preview-wrap]");
+  const pharmacistPhotoPreview = profileForm?.querySelector("[data-pharmacist-photo-preview]");
+  const pharmacistPhotoUploadStatus = profileForm?.querySelector("[data-pharmacist-photo-upload-status]");
+  let pharmacistPhotoPreviewObjectUrl = null;
+
+  if (pharmacistPhotoFileInput) {
+    pharmacistPhotoFileInput.addEventListener("change", () => {
+      const file = pharmacistPhotoFileInput.files?.[0];
+
+      if (pharmacistPhotoPreviewObjectUrl) {
+        URL.revokeObjectURL(pharmacistPhotoPreviewObjectUrl);
+        pharmacistPhotoPreviewObjectUrl = null;
+      }
+
+      if (!file) return;
+
+      if (
+        !["image/jpeg", "image/png", "image/webp"].includes(file.type) ||
+        file.size <= 0 ||
+        file.size > 5 * 1024 * 1024
+      ) {
+        pharmacistPhotoFileInput.value = "";
+        if (pharmacistPhotoUploadStatus) {
+          pharmacistPhotoUploadStatus.textContent = "Choose JPG, PNG or WebP image up to 5 MB.";
+        }
+        return;
+      }
+
+      pharmacistPhotoPreviewObjectUrl = URL.createObjectURL(file);
+      if (pharmacistPhotoPreview) pharmacistPhotoPreview.src = pharmacistPhotoPreviewObjectUrl;
+      if (pharmacistPhotoPreviewWrap) pharmacistPhotoPreviewWrap.hidden = false;
+      if (pharmacistPhotoUploadStatus) {
+        pharmacistPhotoUploadStatus.textContent = `Selected: ${file.name}`;
+      }
+    });
+  }
+
   // SAVE PHARMACY PROFILE
   profileForm?.addEventListener("submit", async event => {
     event.preventDefault();
@@ -570,6 +775,36 @@ document.addEventListener("DOMContentLoaded", async () => {
       let result;
 
       const selectedLogoFile = logoFileInput?.files?.[0];
+      const selectedPharmacistPhotoFile = pharmacistPhotoFileInput?.files?.[0];
+
+      const uploadSelectedPharmacistPhoto = async () => {
+        if (!selectedPharmacistPhotoFile) return;
+
+        if (pharmacistPhotoUploadStatus) {
+          pharmacistPhotoUploadStatus.textContent = "Uploading pharmacist photo...";
+        }
+
+        const uploadForm = new FormData();
+        uploadForm.append("photo", selectedPharmacistPhotoFile);
+
+        const uploadResult = await api.upload(
+          "/pharmacy/pharmacist-photo-upload",
+          uploadForm
+        );
+
+        if (!uploadResult.url) {
+          throw new Error("Pharmacist photo uploaded but no image URL was returned.");
+        }
+
+        data.pharmacist_photo_url = uploadResult.url;
+        if (pharmacistPhotoUrlInput) pharmacistPhotoUrlInput.value = uploadResult.url;
+        if (pharmacistPhotoPreview) pharmacistPhotoPreview.src = uploadResult.url;
+        if (pharmacistPhotoPreviewWrap) pharmacistPhotoPreviewWrap.hidden = false;
+        if (pharmacistPhotoUploadStatus) {
+          pharmacistPhotoUploadStatus.textContent = "Pharmacist photo uploaded successfully.";
+        }
+        pharmacistPhotoFileInput.value = "";
+      };
 
       const uploadSelectedLogo = async () => {
         if (!selectedLogoFile) return;
@@ -606,6 +841,11 @@ document.addEventListener("DOMContentLoaded", async () => {
 
         if (selectedLogoFile) {
           await uploadSelectedLogo();
+        }
+        if (selectedPharmacistPhotoFile) {
+          await uploadSelectedPharmacistPhoto();
+        }
+        if (selectedLogoFile || selectedPharmacistPhotoFile) {
           await api.put("/pharmacy/me", data);
         }
 
@@ -618,6 +858,9 @@ document.addEventListener("DOMContentLoaded", async () => {
         if (selectedLogoFile) {
           await uploadSelectedLogo();
         }
+        if (selectedPharmacistPhotoFile) {
+          await uploadSelectedPharmacistPhoto();
+        }
 
         result = await api.put("/pharmacy/me", data);
         setMessage(
@@ -628,6 +871,7 @@ document.addEventListener("DOMContentLoaded", async () => {
       }
 
       updatePublicLink(data.slug);
+      await loadPharmacists();
 
       const status = $("[data-store-status]");
       if (status) status.textContent = "Profile active";
